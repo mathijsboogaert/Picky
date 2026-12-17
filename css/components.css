@@ -83,22 +83,19 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .tile.big { --h: 46px; border-radius: 8px; }
 
 /* Strum arrow: the body is always the same box, so the names line up.
-   Thick base on one side, the point sticks out on the other. */
+   The point sticks out in the direction of the hand. */
 .tile.strum { width: 33px; height: 30px; margin: 9px 0; border-radius: 0; font-size: 19px; }
 .strum b { position: absolute; top: 6px; }
 .strum small { position: absolute; top: 20px; font-size: 10px; transform: none; }
 .strum.root3 b { font-size: 16px; top: 9px; }
 .strum.extra5 small { font-size: 9px; }
-.strum::before { content: ""; position: absolute; left: 0; right: 0; height: 5px; background: var(--base); }
 .strum::after { content: ""; position: absolute; left: 0; right: 0; height: 11px; background: inherit; }
-.strum.down::before { top: 0; }
-.strum.up::before { bottom: 0; }
 .strum.down::after { top: calc(100% - .5px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .strum.up::after { bottom: calc(100% - .5px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .strum.up small { top: 19px; }
-.strum.down b, .strum.up b { top: 5px; font-size: 17px; }
-.strum.down small { top: 20px; }
-.strum.plain { width: 24px; height: 24px; background: var(--ink); --base: var(--ink); }
+.strum.down b, .strum.up b { top: 4px; font-size: 17px; }
+.strum.down small { top: 19px; }
+.strum.plain { width: 24px; height: 24px; background: var(--ink); }
 .strum.is-hit { background: var(--ink); color: var(--page); }
 .rest { flex: none; width: 12px; height: 30px; margin: 9px 0; display: inline-grid; place-items: center; }
 .rest::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--edge); }
