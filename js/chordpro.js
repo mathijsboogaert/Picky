@@ -6,6 +6,7 @@ const META = { t: 'title', st: 'artist', subtitle: 'artist', composer: 'artist' 
 
 // Returns { meta, lines }. A line is one of:
 //   { type: 'section', text }  { type: 'note', text }  { type: 'tab', text }  { type: 'gap' }
+//   { type: 'rest', beats }  a stretch without guitar
 //   { type: 'line', parts: [{ chord, text }], bare }   bare = chords without words
 export function parseSong(source) {
   const meta = {};
@@ -20,6 +21,7 @@ export function parseSong(source) {
       const value = d[2] ?? '';
       if (name === 'section') lines.push({ type: 'section', text: value });
       else if (SECTION[name]) lines.push({ type: 'section', text: value.replace(/^label="?(.*?)"?$/, '$1') || SECTION[name] });
+      else if (name === 'rest') lines.push({ type: 'rest', beats: Math.max(1, parseFloat(value) || 4) });
       else if (name === 'c' || name === 'comment') lines.push({ type: 'note', text: value });
       else if (name === 'sot' || name === 'start_of_tab') inTab = true;
       else if (name === 'eot' || name === 'end_of_tab') inTab = false;
@@ -92,13 +94,15 @@ function merge(chordLine, words) {
   return (out + text.slice(last)).trimEnd();
 }
 
+const HEADER_LINE = /^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum)\s*:/i;
+
 // Turns a pasted sheet into ChordPro. ChordPro input passes through untouched.
 export function importSheet(source) {
   const meta = {};
   const text = source.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').replace(/\[\/?(?:ch|tab)\]/gi, '');
   if (/^\s*\{[a-z_]+\s*[:}]/im.test(text)) {
     const parsed = parseSong(text);
-    return { meta: parsed.meta, body: text.split('\n').filter((l) => !/^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum)\s*:/i.test(l)).join('\n').trim() };
+    return { meta: parsed.meta, body: text.split('\n').filter((l) => !HEADER_LINE.test(l)).join('\n').trim() };
   }
   const lines = text.split('\n');
   const out = [];
@@ -157,6 +161,7 @@ export function timeline(song, time = song.meta.time) {
   const events = [];
   let group = -1;
   song.lines.forEach((l, line) => {
+    if (l.type === 'rest' && events.length) events.push({ name: 'Rest', rest: true, line, part: 0, beats: l.beats, exact: true, at: 0, group });
     if (l.type !== 'line') return;
     const list = l.parts.map((p, part) => ({ p, part, c: p.chord && parseChord(p.chord) })).filter((x) => x.c);
     if (!list.length) {
@@ -190,11 +195,12 @@ export const parseStrum = (text, time) => {
   return Array.from({ length: size }, (_, i) => slots[i % slots.length]);
 };
 
-// The strums of one chord: slots are eighth notes, '-' is a rest.
-export function strumsFor(event, pattern) {
+// The strums of one chord: slots are eighth notes, '-' is a rest. Pass whole
+// to get every slot, otherwise whole bars fold into `times`.
+export function strumsFor(event, pattern, whole = false) {
   const size = pattern.length;
   const total = Math.max(1, Math.round(event.beats * 2));
-  const times = total > size && total % size === 0 ? total / size : 1;
+  const times = !whole && total > size && total % size === 0 ? total / size : 1;
   const from = Math.round(event.at * 2);
   const slots = Array.from({ length: total / times }, (_, i) => pattern[(from + i) % size]);
   if (slots.every((s) => s === '-')) slots[0] = 'D';
@@ -204,7 +210,7 @@ export function strumsFor(event, pattern) {
 // Puts the timing of a chart into a pasted version of the same song.
 export function copyTiming(body, chart) {
   const a = [...body.matchAll(/\[([^\]]+)\]/g)].map((m) => parseChord(m[1]));
-  const b = timeline(chart).filter((e) => e.exact).map((e) => ({ beats: e.beats, c: parseChord(e.name) }));
+  const b = timeline(chart).filter((e) => e.exact && !e.rest).map((e) => ({ beats: e.beats, c: parseChord(e.name) }));
   const same = (x, y) => x && x.root === y.root && /^m(?!aj)/.test(x.quality) === /^m(?!aj)/.test(y.quality) ? (x.quality === y.quality ? 2 : 1) : 0;
   const t = Array.from({ length: a.length + 1 }, () => new Float64Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
@@ -220,3 +226,6 @@ export function copyTiming(body, chart) {
   let n = -1;
   return body.replace(/\[([^\]:]+)\]/g, (whole, name) => (beats.has(++n) ? `[${name}:${beats.get(n)}]` : whole));
 }
+
+// The song without its title block, for the edit box.
+export const stripHead = (source) => source.split('\n').filter((l) => !HEADER_LINE.test(l)).join('\n').trim();

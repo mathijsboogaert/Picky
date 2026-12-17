@@ -1,0 +1,178 @@
+// One song: reading it, and playing along.
+import { $, $$, app, esc, onTap, clamp, say, stayAwake, reducedMotion } from '../ui/dom.js';
+import { store, save, prefs, toggleFavourite, setKnown } from '../store.js';
+import { findSong, view, soundsLike } from '../songs.js';
+import { timeline, parseStrum } from '../chordpro.js';
+import { Player } from '../player.js';
+import { sheetMusic } from '../ui/sheet-music.js';
+import { waveDock } from '../ui/art.js';
+import { button, iconButton, toggle, favouriteButton, levelTag, capoTag, topBar, notice, micHelp, sheet, chordTile, chordDiagram, chordCard } from '../ui/components.js';
+import { songSettings } from './song-settings.js';
+
+const FAST = 130; // beats per minute; faster songs start slow
+
+export function songScreen(id) {
+  const p = prefs(id);
+  let v; // the song as it is played now
+  let player;
+  let blocked = null; // why the microphone did not start
+
+  app.innerHTML = `<div class="screen"><div id="top"></div><div id="strip"></div><main class="scroll paper" id="paper" tabindex="-1"></main><div class="dock" id="dock"></div></div>`;
+  const paper = $('#paper');
+  const tempo = () => clamp(parseFloat(v.meta.tempo) || 90, 30, 260);
+  const speed = () => p.speed ?? (tempo() > FAST ? 0.6 : 1);
+  const pattern = () => parseStrum(p.strum ?? v.meta.strum, v.meta.time);
+  const at = (i) => $$(`[data-i="${i}"]`, paper);
+
+  // ---------- Drawing ----------
+
+  function draw() {
+    const top = paper.scrollTop;
+    const place = player?.place ?? 0;
+    v = view(findSong(id));
+    const events = timeline(v.song).map((e) => ({ ...e, name: e.rest ? e.name : v.show(e.name) }));
+    player = new Player({ events, tempo: tempo(), capo: v.capo, speed, onMove: moved, onState: drawState, onStrum: strum });
+    player.place = clamp(place, 0, Math.max(0, events.length - 1));
+    const wordless = !v.mine && !v.song.lines.some((l) => l.type === 'line' && !l.bare) && v.meta.artist !== 'Picky';
+    paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? button('Add the words', { href: `#words/${id}` }) : ''}${sheetMusic({ song: v.song, events, pattern: p.strums ? pattern() : null })}</div>`;
+    paper.scrollTop = top;
+    drawStrip();
+    drawState();
+  }
+
+  // The shapes on top: every chord he has not learned yet.
+  function drawStrip() {
+    const open = v.unique.filter((n) => !store.known[v.inst].includes(n));
+    const hidden = v.unique.length - open.length;
+    const text = open.length ? `Choose${hidden ? `<small>${hidden} hidden</small>` : ''}` : 'You know every chord here. Choose chords';
+    $('#strip').className = `strip ${open.length ? '' : 'none'}`;
+    $('#strip').innerHTML = `<div class="reel">${open.map((n) => `<button type="button" data-shape="${esc(n)}" aria-label="${esc(n)} shape">${chordCard(n, v.inst)}</button>`).join('')}</div><button type="button" id="choose">${text}</button>`;
+  }
+
+  let shownMode = null;
+  function drawState() {
+    if (shownMode !== `${player.mode}${blocked}`) { shownMode = `${player.mode}${blocked}`; drawFrame(); }
+    app.classList.toggle('playing', player.playing);
+    stayAwake(player.playing);
+    $('#ear')?.classList.toggle('on', player.hearing && !player.lost);
+    const hint = $('#hint');
+    if (hint) {
+      hint.hidden = !player.lost && !player.paused;
+      hint.textContent = player.paused ? 'Back to my place' : 'Tap where you are';
+      if (player.lost) say(hint.textContent);
+    }
+    mark();
+  }
+
+  function drawFrame() {
+    const { mode, playing } = player;
+    const listening = mode === 'follow' ? '<span class="ear" id="ear"></span>' : '';
+    const pace = mode === 'auto' ? `${button('Slower', { 'data-speed': -1 })}<output id="speed">${percent()}</output>${button('Faster', { 'data-speed': 1 })}` : '';
+    $('#top').innerHTML = playing
+      ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
+      : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
+        <div class="facts">${levelTag(v.level.level)}${capoTag(v.capo)}${toggle('Strumming', p.strums, { id: 'strums' })}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+    const asking = mode === 'asking';
+    $('#dock').innerHTML = playing
+      ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
+      : `${blocked ? notice(micHelp(blocked)) : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', disabled: asking })}</div>`;
+  }
+
+  const percent = () => `${Math.round(speed() * 100)}%`;
+
+  // Lights the current place in the song and fills the dock.
+  function mark() {
+    const { events, place, playing } = player;
+    const event = events[place];
+    $$('.is-now,.is-next,.is-start,.is-hit', paper).forEach((x) => x.classList.remove('is-now', 'is-next', 'is-start', 'is-hit'));
+    $$('.line', paper).forEach((l) => {
+      l.classList.toggle('past', playing && +l.dataset.l < event?.line);
+      l.classList.toggle('here', playing && +l.dataset.l === event?.line);
+    });
+    if (!event) return;
+    if (!playing) { if (place) at(place).forEach((x) => x.classList.add('is-start')); return; }
+    at(place).forEach((x) => x.classList.add('is-now'));
+    at(place + 1).forEach((x) => x.classList.add('is-next'));
+    $('#section').textContent = v.song.lines.slice(0, event.line + 1).findLast((l) => l.type === 'section')?.text ?? v.meta.title;
+    const next = events[player.nextChange()];
+    $('#now').innerHTML = chordTile(player.mainAt(place).name, 'mid');
+    $('#next').disabled = !next;
+    $('#next-label').textContent = next ? 'Next' : 'Last chord';
+    $('#next-tile').innerHTML = next ? chordTile(next.name, 'big') : '';
+    $('#next-shape').innerHTML = next ? chordDiagram(next.name, v.inst) : '';
+  }
+
+  // Keeps the current line in view. On its last chord the next line comes up.
+  function scroll(always) {
+    const { events, place, paused } = player;
+    const event = events[place];
+    if (!event || paused) return;
+    const next = events[place + 1];
+    const several = events[place - 1]?.line === event.line;
+    const target = next && next.line !== event.line && several ? $(`.line[data-l="${next.line}"]`, paper) : at(place)[0];
+    if (!target) return;
+    const y = target.getBoundingClientRect().top - paper.getBoundingClientRect().top + paper.scrollTop;
+    const top = Math.max(0, y - paper.clientHeight * 0.2);
+    if (always || Math.abs(top - paper.scrollTop) > 24) paper.scrollTo({ top, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  }
+  const moved = () => { mark(); if (player.playing) scroll(); };
+
+  function strum(slot) {
+    $$('.is-hit', paper).forEach((x) => x.classList.remove('is-hit'));
+    const arrows = $$(`[data-i="${player.place}"] > i`, paper);
+    arrows[slot % arrows.length]?.classList.add('is-hit');
+  }
+
+  // ---------- Playing ----------
+
+  function start(how) {
+    blocked = null;
+    p.played = Date.now();
+    save();
+    if (how === 'auto') player.auto();
+    else player.follow().catch((err) => { blocked = err.code ?? 'failed'; drawState(); });
+    scroll(true);
+  }
+
+  onTap($('.screen'), {
+    '[data-fav]': (b) => b.setAttribute('aria-pressed', toggleFavourite(id)),
+    '#settings': () => songSettings({ id, view: () => v, pattern, redraw: draw }),
+    '#strums': () => { p.strums = !p.strums; save(); shownMode = null; draw(); },
+    '#auto': () => start('auto'),
+    '#follow': () => start('follow'),
+    '#stop': () => player.stop(),
+    '#hint': () => { if (player.paused) player.pause(false); },
+    '#next': () => player.goTo(player.nextChange()),
+    '[data-speed]': (b) => { p.speed = clamp(Math.round((speed() + b.dataset.speed * 0.1) * 10) / 10, 0.3, 2); save(); $('#speed').textContent = percent(); say(`${percent()} speed`); },
+    '#choose': chooseChords,
+    '[data-shape]': (b) => showShape(b.dataset.shape),
+    '[data-i]': (b) => player.goTo(+b.dataset.i),
+  });
+  for (const type of ['touchmove', 'wheel']) paper.addEventListener(type, () => { if (player.playing) player.pause(true); }, { passive: true });
+  const hide = () => { if (document.hidden && player.mode !== 'asking') player.stop(); };
+  document.addEventListener('visibilitychange', hide);
+
+  // ---------- Chords on top ----------
+
+  function showShape(name) {
+    const known = store.known[v.inst].includes(name);
+    const easier = name === 'F' && v.inst === 'guitar' ? `<p>Too hard for now? Play Fmaj7, no barre needed.</p>${chordDiagram('Fmaj7', 'guitar')}` : '';
+    const panel = sheet.open(name, `<div class="big-shape">${chordDiagram(name, v.inst)}${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned' })}<p class="small">It counts for every song. Change it any time with Choose.</p>${easier}</div>`);
+    onTap(panel, { '#learned': () => { setKnown(v.inst, name, !known); drawStrip(); sheet.close(); } });
+  }
+  function chooseChords() {
+    const card = (n) => `<button type="button" data-chord="${esc(n)}" aria-pressed="${!store.known[v.inst].includes(n)}">${chordCard(n, v.inst)}<em></em></button>`;
+    const panel = sheet.open('Chords on top', `<p class="small">Keep the chords you are still learning on top. Your choice counts for every song.</p><div class="choose">${v.unique.map(card).join('')}</div>`);
+    onTap(panel, {
+      '[data-chord]': (b) => {
+        const onTop = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', onTop);
+        setKnown(v.inst, b.dataset.chord, !onTop);
+        drawStrip();
+      },
+    });
+  }
+
+  draw();
+  return () => { document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
+}

@@ -1,0 +1,80 @@
+// The library: search, filter, sort.
+import { $, $$, app, esc, onTap } from '../ui/dom.js';
+import { store, save, toggleFavourite } from '../store.js';
+import { allSongs, view } from '../songs.js';
+import { waveHeader } from '../ui/art.js';
+import { button, iconButton, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
+
+const FILTERS = {
+  barre: ['No barre chords', (v) => !v.level.barres.length],
+  nocapo: ['No capo', (v) => !v.capo],
+  known: ['Chords I know', (v) => v.unique.every((n) => store.known[v.inst].includes(n))],
+  fav: ['Favourites', (v) => v.fav],
+};
+const byTitle = (a, b) => (a.meta.title ?? '').localeCompare(b.meta.title ?? '');
+const SORTS = {
+  recent: ['Recently played', (a, b) => b.played - a.played || byTitle(a, b)],
+  easy: ['Easiest first', (a, b) => a.level.level - b.level.level || a.level.barres.length - b.level.barres.length || a.unique.length - b.unique.length || byTitle(a, b)],
+  title: ['Title', byTitle],
+  artist: ['Artist', (a, b) => (a.meta.artist ?? '').localeCompare(b.meta.artist ?? '') || byTitle(a, b)],
+};
+const PLAYED_ON = { guitar: 'Guitar', ukulele: 'Ukulele', both: 'Guitar and ukulele' };
+
+let query = ''; // kept while the app is open
+let scrolled = 0;
+
+const row = (v) => `<li><a href="#song/${esc(v.id)}"><h2>${esc(v.meta.title)}</h2><p class="small">${esc(v.meta.artist)}</p>
+  <div class="meta">${levelTag(v.level.level)}${capoTag(v.capo)}<span class="small">${PLAYED_ON[v.meta.instrument] ?? 'Guitar'}</span></div></a>${favouriteButton(v.id, v.fav, v.meta.title)}</li>`;
+
+function matches(v) {
+  const L = store.lib;
+  const own = v.meta.instrument ?? 'guitar';
+  if (L.inst !== 'all' && own !== L.inst && own !== 'both') return false;
+  if (L.level && v.level.level !== L.level) return false;
+  if (Object.entries(FILTERS).some(([k, [, test]]) => L[k] && !test(v))) return false;
+  const q = query.trim().toLowerCase();
+  return !q || `${v.meta.title} ${v.meta.artist}`.toLowerCase().includes(q) || v.unique.some((n) => n.toLowerCase() === q);
+}
+
+function nothing(all) {
+  const clear = button('Clear filters', { id: 'clear' });
+  if (store.lib.fav && !all.some((v) => v.fav)) return emptyState('No favourites yet', 'Tap the heart on a song.', clear, 'favourites');
+  if (store.lib.known && !store.known.guitar.length && !store.known.ukulele.length) return emptyState('No chords learned yet', 'Open a song and tap a chord shape.', clear, 'chords');
+  return emptyState('No songs match', 'Try fewer filters.', clear, 'nothing');
+}
+
+function drawRows() {
+  const all = allSongs().map(view);
+  const list = all.filter(matches).sort((SORTS[store.lib.sort] ?? SORTS.recent)[1]);
+  $('#count').textContent = `${list.length} song${list.length === 1 ? '' : 's'}`;
+  $('#rows').innerHTML = list.map(row).join('');
+  $('#none').innerHTML = list.length ? '' : nothing(all);
+}
+
+export function songsScreen() {
+  const L = store.lib;
+  const change = (key, value) => { L[key] = value; save(); drawRows(); };
+  app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
+    <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${button('Tuner', { style: 'main', href: '#tuner' })}${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
+    <div class="checker"></div>
+    <div class="lib-tools">
+      ${segmented('inst', [['all', 'All'], ...GUITAR_UKULELE], L.inst, 'Instrument')}
+      <input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off">
+      <div class="chips">${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}${select([[0, 'Any level'], ...LEVELS.slice(1).map((t, i) => [i + 1, t])], L.level ?? 0, { id: 'level', cls: `chip ${L.level ? 'on' : ''}`, 'aria-label': 'Level' })}</div>
+    </div>
+    <div class="list-head"><span id="count" class="small" role="status"></span>${select(Object.entries(SORTS).map(([k, [t]]) => [k, t]), L.sort, { id: 'sort', cls: 'sort', 'aria-label': 'Sort by' })}</div>
+    <ul class="rows" id="rows"></ul><div id="none"></div></main>`;
+  drawRows();
+  const lib = $('#lib');
+  lib.scrollTop = scrolled;
+  lib.addEventListener('scroll', () => { scrolled = lib.scrollTop; }, { passive: true });
+  $('#q').addEventListener('input', (e) => { query = e.target.value; drawRows(); });
+  $('#level').addEventListener('change', (e) => { e.target.classList.toggle('on', e.target.value !== '0'); change('level', +e.target.value); });
+  $('#sort').addEventListener('change', (e) => change('sort', e.target.value));
+  onTap(lib, {
+    '[data-inst]': (b) => { pressOne(b, $$('[data-inst]', lib)); change('inst', b.dataset.inst); },
+    '[data-filter]': (b) => { const k = b.dataset.filter; change(k, !L[k]); b.setAttribute('aria-pressed', L[k]); },
+    '[data-fav]': (b) => { b.setAttribute('aria-pressed', toggleFavourite(b.dataset.fav)); if (L.fav) drawRows(); },
+    '#clear': () => { store.lib = { inst: 'all', sort: L.sort }; query = ''; save(); songsScreen(); },
+  });
+}

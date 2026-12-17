@@ -1,0 +1,47 @@
+{title: Something}
+{artist: The Beatles}
+{instrument: ukulele}
+{key: C}
+{tempo: 66}
+{time: 4/4}
+{strum: D - D U - U D -}
+
+{section: Intro}
+[F:2] [Eb:1] [G:1]
+
+{section: Verse 1}
+[C:4] [Cmaj7:4]
+[C7:4] [F:3] [Am:1]
+[D:2] [D7:2] [G:4]
+[Am:2] [AmM7:2] [Am7:2] [D7:2]
+[F:2] [Eb:1] [G:1]
+
+{section: Verse 2}
+[C:4] [Cmaj7:4]
+[C7:4] [F:3] [Am:1]
+[D:2] [D7:2] [G:4]
+[Am:2] [AmM7:2] [Am7:2] [D7:2]
+[F:2] [Eb:1] [G:1]
+
+{section: Bridge}
+[A:2] [Amaj7:2] [F#m:2] [A7:2]
+[D:2] [G:2] [A:4]
+[A:2] [Amaj7:2] [F#m:2] [A7:2]
+[D:2] [G:2] [C:4]
+
+{section: Solo}
+[C:4] [Cmaj7:4]
+[C7:4] [F:3] [Am:1]
+[D:2] [D7:2] [G:4]
+[Am:2] [AmM7:2] [Am7:2] [D7:2]
+[F:2] [Eb:1] [G:1]
+
+{section: Verse 3}
+[C:4] [Cmaj7:4]
+[C7:4] [F:3] [Am:1]
+[D:2] [D7:2] [G:4]
+[Am:2] [AmM7:2] [Am7:2] [D7:2]
+
+{section: Ending}
+[F:2] [Eb:1] [G:1] [A:4]
+[F:2] [Eb:1] [G:1] [C:4]

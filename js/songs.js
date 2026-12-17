@@ -1,0 +1,56 @@
+// The song collection: files from songs/ plus songs pasted on this phone.
+import * as M from './music.js';
+import { parseSong, chordNames, timeline } from './chordpro.js';
+import { store, prefs } from './store.js';
+
+let shipped = [];
+export async function loadSongs() {
+  try { shipped = (await (await fetch('songs/index.json')).json()).songs; } catch { shipped = []; }
+}
+export const isShipped = (id) => shipped.some((s) => s.id === id);
+
+// A pasted version replaces the shipped song with the same id.
+export function allSongs() {
+  const mine = new Set(store.mine.map((s) => s.id));
+  return [...shipped.filter((s) => !mine.has(s.id)), ...store.mine.map((s) => ({ ...s, mine: true }))];
+}
+export const findSong = (id) => allSongs().find((s) => s.id === id);
+
+const cache = new Map();
+export function load(entry) {
+  let p = cache.get(entry.source);
+  if (!p) {
+    const song = parseSong(entry.source);
+    const events = timeline(song).filter((e) => !e.rest);
+    const lines = new Set(events.map((e) => e.line)).size;
+    const changes = new Set(events.map((e) => e.group)).size;
+    p = { song, meta: song.meta, names: chordNames(song), perLine: lines ? changes / lines : 0 };
+    cache.set(entry.source, p);
+  }
+  return { ...entry, ...p };
+}
+
+// A song as it is played now: instrument, capo and key applied.
+export function view(entry) {
+  const s = load(entry);
+  const p = prefs(s.id);
+  const own = s.meta.instrument;
+  const usual = own === 'ukulele' ? 'ukulele' : own === 'both' && store.lib.inst !== 'all' ? store.lib.inst : 'guitar';
+  const inst = p.inst ?? usual;
+  const baseCapo = Math.min(9, Math.max(0, parseInt(s.meta.capo, 10) || 0));
+  const capo = p.capo ?? baseCapo;
+  const steps = p.steps ?? 0;
+  const key = M.guessKey(s.names) ?? 'C';
+  const flats = M.prefersFlats(steps ? M.transposeChord(key, steps, true) : key);
+  const show = (name) => M.transposeChord(name, steps, flats);
+  const names = s.names.map(show);
+  const level = M.difficulty(names, { instrument: inst, perLine: s.perLine });
+  const set = parseInt(s.meta.level, 10);
+  if (set >= 1 && set <= 5 && !steps && inst === usual) level.level = set;
+  return { ...s, inst, capo, baseCapo, steps, show, names, unique: [...new Set(names)], level, fav: !!p.fav, played: p.played ?? 0 };
+}
+
+export function soundsLike({ unique, capo }) {
+  const shape = unique[0] ?? 'G';
+  return `Play ${shape}, sounds like ${M.transposeChord(shape, capo, M.prefersFlats(M.transposeChord(shape, capo, true)))}`;
+}

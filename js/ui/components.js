@@ -1,0 +1,108 @@
+// Every reusable piece of interface. Screens only put these together.
+import { $, esc } from './dom.js';
+import * as M from '../music.js';
+import { illustration } from './art.js';
+
+// ---------- Controls ----------
+
+const ICONS = {
+  back: '<path d="M15 4 7 12l8 8"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  heart: '<path d="M12 20S3.5 14.8 3.5 8.9A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.4C20.5 14.8 12 20 12 20Z"/>',
+  settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+};
+const attrs = (o) => Object.entries(o).filter(([, v]) => v !== false && v !== undefined && v !== null).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(' ');
+// A link when it has an href, otherwise a button.
+const tap = (cls, inner, rest) => (rest.href ? `<a class="${cls}" ${attrs(rest)}>${inner}</a>` : `<button type="button" class="${cls}" ${attrs(rest)}>${inner}</button>`);
+
+// style: main, plain, quiet or danger
+export const button = (text, { style = 'plain', ...rest } = {}) => tap(`btn ${style}`, esc(text), rest);
+export const iconButton = (name, label, { solid = false, ...rest } = {}) => tap(`icon ${solid ? 'solid' : ''}`, `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`, { 'aria-label': label, ...rest });
+export const toggle = (text, on, rest = {}) => tap('chip', esc(text), { 'aria-pressed': String(!!on), ...rest });
+export const favouriteButton = (id, on, title) => iconButton('heart', `Favourite: ${title}`, { 'data-fav': id, 'aria-pressed': String(on) });
+export const select = (options, value, { cls = 'chip', ...rest } = {}) => `<select class="${cls}" ${attrs(rest)}>${options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+export const segmented = (name, options, value, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${t}</button>`).join('')}</div>`;
+export const pressOne = (pressed, all) => all.forEach((b) => b.setAttribute('aria-pressed', b === pressed));
+export function stepper(name, value, lo, hi, label, text = value) {
+  const side = (d, sign, end) => `<button type="button" data-step="${name}" data-d="${d}" aria-label="${label} ${d < 0 ? 'down' : 'up'}" ${end ? 'disabled' : ''}>${sign}</button>`;
+  return `<div class="stepper">${side(-1, '-', value <= lo)}<output>${text}</output>${side(1, '+', value >= hi)}</div>`;
+}
+export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
+export const GUITAR_UKULELE = [['guitar', 'Guitar'], ['ukulele', 'Ukulele']];
+
+// ---------- Labels ----------
+
+export const LEVELS = ['', 'Very easy', 'Easy', 'Medium', 'Hard', 'Very hard'];
+export const levelTag = (n) => `<span class="level"><span class="neck" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>${LEVELS[n]}</span>`;
+export const capoTag = (n) => (n ? `<span class="capo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 0v16M6.2 0v16M9.8 0v16M13.5 0v16"/><rect y="5" width="16" height="6" rx="2"/></svg>Capo ${n}</span>` : '');
+
+// ---------- Layout ----------
+
+export const topBar = (title, { back = '#songs', label = 'Back to songs', after = '' } = {}) => `<header class="bar">${iconButton('back', label, { href: back })}<h1 tabindex="-1" class="${title.length > 22 ? 'long' : ''}">${esc(title)}</h1>${after}</header>`;
+// title, hint and control are HTML
+export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
+export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
+export const emptyState = (title, text, action = '', drawing = '') => `<div class="empty">${illustration(drawing)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
+
+const MIC_HELP = {
+  missing: ['No microphone found', 'Connect one, then try again.'],
+  unsupported: ['No microphone here', 'This browser cannot use the microphone. Open Picky in Safari or Chrome.'],
+  denied: ['The microphone is blocked', 'Allow the microphone for this app in your phone or browser settings, then try again.'],
+  failed: ['The microphone did not start', 'Close other apps that use it, then try again.'],
+};
+export const micHelp = (code) => MIC_HELP[code] ?? MIC_HELP.failed;
+
+// The panel that slides over a screen.
+const dialog = $('#sheet');
+export const sheet = {
+  open(title, html) {
+    const top = dialog.open ? dialog.scrollTop : 0;
+    dialog.innerHTML = `<div class="panel"><header><h2 id="sheet-title">${esc(title)}</h2>${button('Done', { style: 'quiet', 'data-close': true })}</header>${html}</div>`;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = top;
+    return $('.panel', dialog);
+  },
+  close() { if (dialog.open) dialog.close(); },
+};
+dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) sheet.close(); });
+
+// ---------- Chords ----------
+
+// A chord as a coloured tile. The root is large and the rest small, so every
+// tile has the same size and every root sits in the same place.
+// kind: '' (above words), 'mid', 'big', 'strum down' or 'strum up'
+export function chordTile(name, kind = '', rest = null) {
+  const k = M.chordLook(name);
+  const cls = ['tile', k.pc === null ? '' : `root-${k.pc}`, k.shade, kind, k.root.length > 2 ? 'root3' : '', k.extra.length > 4 ? 'extra5' : ''].filter(Boolean).join(' ');
+  const inner = `<b>${esc(k.root)}</b>${k.extra ? `<small>${esc(k.extra)}</small>` : ''}`;
+  return rest ? tap(cls, inner, { 'aria-label': name, ...rest }) : `<i class="${cls}">${inner}</i>`;
+}
+const REST = '<i class="rest"></i>';
+const direction = (slot) => (slot === 'D' ? 'down' : 'up');
+export const strumArrow = (name, slot) => (slot === '-' ? REST : chordTile(name, `strum ${direction(slot)}`));
+export const plainArrow = (slot) => (slot === '-' ? REST : `<i class="tile strum ${direction(slot)} plain"></i>`);
+// Counting eighth notes: 1 & 2 & or, in 6/8, 1 2 3 4 5 6.
+export const countLabel = (i, time) => (time?.endsWith('/8') ? i + 1 : i % 2 ? '&amp;' : i / 2 + 1);
+
+export function chordDiagram(name, inst) {
+  const shape = M.chordShape(name, inst);
+  if (!shape) return '';
+  const n = shape.frets.length;
+  const held = shape.frets.filter((f) => f);
+  const base = Math.max(0, ...held) > 4 ? Math.min(...held) : 1;
+  const gap = n === 6 ? 12 : 17;
+  const x = (i) => 40 - ((n - 1) * gap) / 2 + i * gap;
+  const y = (f) => 14 + (f - base) * 17 + 8.5;
+  const grid = shape.frets.map((_, i) => `<path d="M${x(i)} 14v68"/>`).join('') + [0, 1, 2, 3, 4].map((i) => `<path d="M${x(0)} ${14 + i * 17}H${x(n - 1)}"/>`).join('');
+  const nut = base === 1 ? `<path class="nut" d="M${x(0) - 1} 13H${x(n - 1) + 1}"/>` : `<text class="fret" x="${x(0) - 7}" y="27">${base}</text>`;
+  const barre = shape.barre ? `<path class="barre" d="M${x(shape.barre.from)} ${y(shape.barre.fret)}H${x(shape.barre.to)}"/>` : '';
+  const string = (f, i) => {
+    if (f === null) return `<path class="mark" d="M${x(i) - 3} 3l6 6m0-6-6 6"/>`;
+    if (f === 0) return `<circle class="mark" cx="${x(i)}" cy="6" r="3"/>`;
+    const finger = shape.fingers[i] ? `<text class="finger" x="${x(i)}" y="${y(f) + 3.4}">${shape.fingers[i]}</text>` : '';
+    return `<circle class="dot" cx="${x(i)}" cy="${y(f)}" r="6.2"/>${finger}`;
+  };
+  const words = shape.frets.map((f) => (f === null ? 'muted' : f || 'open')).join(', ');
+  return `<svg class="diagram" viewBox="${base > 1 ? '-4 0 82 86' : '2 0 76 86'}" role="img" aria-label="${esc(name)} shape: ${words}"><g>${grid}</g>${nut}${barre}${shape.frets.map(string).join('')}</svg>`;
+}
+export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;

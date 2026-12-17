@@ -1,0 +1,65 @@
+{title: Lava}
+{artist: Kuana Torres Kahele and Napua Greig}
+{instrument: ukulele}
+{key: C}
+{tempo: 77}
+{time: 4/4}
+{strum: D - D U D U D U}
+
+{section: Intro}
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+
+{section: Verse 1}
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+
+{section: Chorus}
+[F:8] [C:8]
+[G7:8] [C:8]
+[F:8] [C:8]
+[F:4] [G7:4] [C:8]
+
+{section: Verse 2}
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+
+{section: Chorus}
+[F:8] [C:8]
+[G7:8] [C:8]
+[F:8] [C:8]
+[F:4] [G7:4] [C:8]
+
+{section: Verse 3, slow}
+{comment: The song slows down here. Follow me goes along, Auto-scroll does not.}
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+
+{section: Chorus, slow}
+[F:8] [C:8]
+[G7:8] [C:8]
+[F:8] [C:8]
+[F:4] [G7:4] [C:8]
+
+{section: Verse 4}
+{comment: Back to the first tempo.}
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+[C:8] [G7:8]
+[F:8] [C:4] [G7:8]
+
+{section: Chorus}
+[F:8] [C:8]
+[G7:8] [C:8]
+[F:8] [C:8]
+[F:4] [G7:4] [C:8]
+
+{section: Ending}
+[F:4] [G7:4] [C:8]
+[F:4] [G7:4] [C:8]

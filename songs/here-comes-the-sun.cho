@@ -1,0 +1,94 @@
+{title: Here Comes the Sun}
+{artist: The Beatles}
+{instrument: ukulele}
+{key: A}
+{tempo: 129}
+{time: 4/4}
+{meter: 11/8 and 7/8 in the bridge}
+{strum: D - D U - U D U}
+
+{comment: Made for picking. Pick the strings of each shape one by one, or strum to learn the changes first.}
+
+{section: Intro}
+[A:8]
+[D:4] [E7:4]
+[A:8]
+[D:4] [E7:4]
+
+{section: Chorus}
+[A:8]
+[D:4] [B7:4]
+[A:4]
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4] [E7:8]
+
+{section: Verse 1}
+[A:8]
+[D:4] [E7:4]
+[A:8]
+[D:4] [E7:4]
+
+{section: Chorus}
+[A:8]
+[D:4] [B7:4]
+[A:4]
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4] [E7:8]
+
+{section: Verse 2}
+[A:8]
+[D:4] [E7:4]
+[A:8]
+[D:4] [E7:4]
+
+{section: Chorus}
+[A:8]
+[D:4] [B7:4]
+[A:4]
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4] [E7:8]
+
+{section: Bridge}
+{comment: Count 11, 8 and 7 short beats. The last time the E7 rings for four bars.}
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:3.5]
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:3.5]
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:3.5]
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:3.5]
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:3.5]
+[C:1.5] [G:1.5] [D:2.5]
+[A:4]
+[E7:16]
+
+{section: Verse 3}
+[A:8]
+[D:4] [E7:4]
+[A:8]
+[D:4] [E7:4]
+
+{section: Chorus}
+[A:8]
+[D:4] [B7:4]
+[A:4]
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4] [E7:8]
+
+{section: Chorus}
+[A:8]
+[D:4] [B7:4]
+[A:4]
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4] [E7:8]
+
+{section: Ending}
+[D:1] [A:1] [Bm:1] [A:1]
+[A:4]

@@ -7,6 +7,8 @@
 {time: 4/4}
 {strum: D - D U D - D U}
 
+{comment: Swing the strums: long, short, long, short.}
+
 {section: Intro}
 [D:2] [Dsus4:1] [D:1]
 [D:2] [Dsus4:1] [D:1]
@@ -46,6 +48,7 @@
 
 {section: Verse 4}
 {comment: Voices and claps only. Mute the strings and wait.}
+{rest: 48}
 
 {section: Verse 5}
 [D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]

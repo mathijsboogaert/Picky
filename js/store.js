@@ -1,0 +1,58 @@
+// Everything saved on this phone.
+const KEY = 'picky';
+const DEFAULTS = {
+  size: 22, // text size
+  lib: { inst: 'all', sort: 'recent' },
+  tuner: { inst: 'guitar', low: false },
+};
+
+const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const strings = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string') : []);
+const songs = (x) => (Array.isArray(x) ? x.filter((s) => typeof s?.id === 'string' && /^[a-z0-9-]+$/.test(s.id) && typeof s.source === 'string').map(({ id, source }) => ({ id, source })) : []);
+
+function read() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: start fresh */ }
+  if (!isObject(saved)) saved = {};
+  return {
+    mine: songs(saved.mine), // pasted songs: { id, source }
+    prefs: isObject(saved.prefs) ? saved.prefs : {}, // per song: inst, capo, steps, strums, strum, speed, fav, played
+    known: { guitar: strings(saved.known?.guitar), ukulele: strings(saved.known?.ukulele) }, // learned chords
+    size: saved.size >= 18 && saved.size <= 34 ? saved.size : DEFAULTS.size,
+    lib: { ...DEFAULTS.lib, ...(isObject(saved.lib) ? saved.lib : {}) },
+    tuner: { ...DEFAULTS.tuner, ...(isObject(saved.tuner) ? saved.tuner : {}) },
+  };
+}
+
+export const store = read();
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch { return false; }
+}
+export const prefs = (id) => (isObject(store.prefs[id]) ? store.prefs[id] : (store.prefs[id] = {}));
+
+export function toggleFavourite(id) {
+  const p = prefs(id);
+  p.fav = !p.fav;
+  save();
+  return p.fav;
+}
+export function setKnown(inst, name, on) {
+  const rest = store.known[inst].filter((n) => n !== name);
+  store.known[inst] = on ? [...rest, name] : rest;
+  save();
+}
+
+export const backup = () => JSON.stringify({ app: 'picky', ...store });
+// Adds a backup to what is here. Returns the number of songs, or throws.
+export function restore(text) {
+  const d = JSON.parse(text);
+  if (d?.app !== 'picky' || !Array.isArray(d.mine)) throw new Error('Not a Picky backup');
+  const before = JSON.stringify(store);
+  const added = songs(d.mine);
+  const ids = new Set(added.map((s) => s.id));
+  store.mine = [...store.mine.filter((s) => !ids.has(s.id)), ...added];
+  for (const inst of ['guitar', 'ukulele']) store.known[inst] = [...new Set([...store.known[inst], ...strings(d.known?.[inst])])];
+  for (const [id, p] of Object.entries(isObject(d.prefs) ? d.prefs : {})) if (p?.fav) prefs(id).fav = true;
+  if (!save()) { Object.assign(store, JSON.parse(before)); throw new Error('Phone full'); }
+  return added.length;
+}

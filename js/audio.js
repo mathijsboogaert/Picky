@@ -122,7 +122,7 @@ export function detectPitch(buf, sampleRate, { min = 60, max = 1000 } = {}) {
 
   let top = 0;
   for (const q of peaks) top = Math.max(top, q.y);
-  if (top < 0.6) return null;
+  if (top < 0.8) return null; // mostly noise, a guess would make a tuner jump
   let k = peaks.findIndex((q) => q.y >= 0.88 * top);
 
   // A weak fundamental makes half the period look nearly as good as the whole
@@ -400,4 +400,19 @@ export class Mic {
     a.getFloatTimeDomainData(this.#scratch);
     return this.#scratch.slice(-size);
   }
+}
+
+// ---------------------------------------------------------------- spectrum
+
+// Strength of every frequency up to `max` hertz. `hz` is the width of one step.
+export function spectrum(buf, sampleRate, max) {
+  const n = buf.length;
+  const p = plan(pow2(n));
+  const w = hann(n);
+  p.re.fill(0);
+  p.im.fill(0);
+  for (let i = 0; i < n; i++) p.re[i] = buf[i] * w[i];
+  fft(p);
+  const hz = sampleRate / p.re.length;
+  return { hz, values: Float64Array.from({ length: Math.ceil(max / hz) }, (_, i) => Math.hypot(p.re[i], p.im[i])) };
 }

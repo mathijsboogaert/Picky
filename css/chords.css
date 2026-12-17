@@ -1,0 +1,19 @@
+/* Chord colours: one per root note, the same in every song.
+   full: major chords. light: variations (7, sus, add, slash). deep: minor chords,
+   and the thick base of a strum arrow. Change a colour here and it changes everywhere. */
+.root-0 { --full: #F4523B; --light: #FFC0B3; --deep: #9E1F10; } /* C red */
+.root-1 { --full: #C9895A; --light: #EBCFB9; --deep: #6E3F1B; } /* C# Db brown */
+.root-2 { --full: #FFC526; --light: #FFEBB0; --deep: #805700; } /* D yellow */
+.root-3 { --full: #7CCBEF; --light: #CFECFA; --deep: #175C7E; } /* D# Eb sky */
+.root-4 { --full: #A98BFF; --light: #DDD0FF; --deep: #4F2FB0; } /* E violet */
+.root-5 { --full: #FF8DBF; --light: #FFD3E6; --deep: #A01B5C; } /* F pink */
+.root-6 { --full: #B4CF3D; --light: #E2EEB2; --deep: #556610; } /* F# Gb lime */
+.root-7 { --full: #3DB868; --light: #B5E6C6; --deep: #0D5F2E; } /* G green */
+.root-8 { --full: #B3AE9C; --light: #DEDBD0; --deep: #57523F; } /* G# Ab grey */
+.root-9 { --full: #5B9DF5; --light: #C5DCFF; --deep: #174B99; } /* A blue */
+.root-10 { --full: #FF9A3D; --light: #FFD7B0; --deep: #8F4300; } /* A# Bb orange */
+.root-11 { --full: #2FC0B5; --light: #B0E9E4; --deep: #0B5F59; } /* B teal */
+
+.tile { --fill: var(--full, var(--line)); --text: #17130F; --base: var(--deep, var(--edge)); }
+.tile.light { --fill: var(--light); }
+.tile.minor { --fill: var(--deep); --text: #FFFFFF; --base: #17130F; }

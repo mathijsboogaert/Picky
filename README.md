@@ -3,7 +3,8 @@
 A guitar and ukulele songbook that listens and follows along.
 
 - Scrolls with the chords you play
-- Guitar and ukulele tuner
+- Tuner that hears whether you hold a guitar or a ukulele
+- Strumming arrows, and every chord its own colour
 - Sort by difficulty, filter by instrument, capo and barre chords
 - Change key, move the capo, see every shape
 - Works offline

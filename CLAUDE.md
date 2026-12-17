@@ -15,16 +15,23 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 {key: A}                 sounding key, so after the capo
 {capo: 2}                leave out when there is none
 {level: 3}               optional 1 to 5, worked out from the chords when left out
-{tempo: 92}              optional, sets the auto-scroll pace
+{tempo: 92}              quarter notes per minute, sets the auto-scroll pace
+{time: 4/4}              4/4, 3/4 or 6/8
+{strum: D - D U D - D U} one bar in eighth notes: down, up or - for nothing
 
 {section: Verse 1}
 [G]Words with the [C]chord before the syllable
-[G] [C] [D]
+[G:4] [C:2] [D:2]        G for four beats, C and D for two
+{comment: A short hint}
+{rest: 16}               beats without guitar
 ```
+
+- Give every chord its beats. Each line must add up to whole bars, the tests check this.
 
 - Chords are the shapes he plays. With capo 2, a G shape sounds like A.
 - Write every repeat out. Never "Chorus x2": follow mode needs the real order.
 - Follow mode hears one chord per `[ ]`. When a chord lasts several lines, repeat it at the start of each line so the page keeps moving.
+- A song that changes time signature gets `{meter: ...}`, which skips the whole bars check.
 - Check chords against more than one source and say when versions disagree.
 
 ### Words
@@ -33,12 +40,30 @@ This repository and its site are public. Put lyrics in a file only when the song
 
 ## Code
 
-- `js/music.js` chords, transposing, shapes, difficulty
-- `js/chordpro.js` song file parser and paste importer
-- `js/audio.js` microphone, pitch, chroma
-- `js/follow.js` the follow engine, no DOM
-- `js/app.js` the interface
-- `tokens.css` colours and type, `styles.css` layout
-- `sw.js` offline copy. Add new files to its list.
+No build step and no framework. Every piece of interface has one home, and screens only put pieces together.
+
+| Change | File |
+|---|---|
+| Interface colours, fonts, corners | `css/tokens.css` |
+| Chord colours | `css/chords.css` |
+| A button, tile, diagram, panel | `js/ui/components.js` with `css/components.css` |
+| Layout of one screen | `js/screens/<screen>.js` with `css/screens.css` |
+| How a song is drawn | `js/ui/sheet-music.js` |
+| Illustrations and waves | `js/ui/art.js`, files in `art/` |
+| Follow me and Auto-scroll | `js/player.js` (no interface), `js/follow.js` (which chord is next) |
+| Microphone, pitch, chroma | `js/audio.js` |
+| Guitar or ukulele by one strum | `js/instrument-ear.js` |
+| Chords, keys, shapes, difficulty | `js/music.js` |
+| Song files and pasted sheets | `js/chordpro.js` |
+| Saved data, song collection | `js/store.js`, `js/songs.js` |
+
+- Use an existing component before writing HTML in a screen. If two screens need it, it belongs in `components.js`.
+- No colours outside `tokens.css` and `chords.css`, apart from fixed ink on fixed light or yellow.
+- `sw.js` is the offline copy: add new files to its list.
+- The song screen stays calm. Colour there belongs to the chords.
+
+### Adding an illustration
+
+He draws these himself. Two transparent PNG files of the same size go in `art/`: `<name>-lines.png` and `<name>-colour.png`. Switch the name on in `js/ui/art.js`, add both files to `sw.js`. The lines are drawn in the ink colour, so they turn light in dark mode.
 
 No em dashes in copy, docs or comments.

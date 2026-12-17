@@ -199,7 +199,7 @@ function autoFingers(frets) {
 const UKE = {
   C: ['0003', '---3'], Am: ['2000', '2---'], F: ['2010', '2-1-'], C7: ['0001', '---1'], A: ['2100', '21--'], A7: ['0100', '-1--'],
   G: ['0232', '-132'], G7: ['0212', '-213'], D: ['2220', '123-'], Dm: ['2210', '231-'], Em: ['0432', '-321'], Gm: ['0231', '-231'],
-  D7: ['2223', '1112'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
+  D7: ['2020', '1-2-'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
   Am7: ['0000', '----'], Cmaj7: ['0002', '---2'], Em7: ['0202', '-1-2'], Dm7: ['2213', '2314'], Fm: ['1013', '1-24'], Cm: ['0333', '-123'],
   Eb: ['0331', '-231'], Ab: ['5343', '3121'], B7: ['2322', '1211'], 'F#m': ['2120', '213-'], Gsus4: ['0233', '-123'], Fmaj7: ['2413', '2413'],
 };
@@ -282,4 +282,16 @@ export function easiestCapo(soundingNames, instrument = 'guitar', flats = false)
     if (!best || score < best.score - 1e-9) best = { capo, score };
   }
   return best.capo;
+}
+
+// ---------- Colour ----------
+
+// How a chord is written and coloured: the root, the rest of the name, and
+// which shade of the root colour it gets. The colours are in css/chords.css.
+export function chordLook(text) {
+  const c = parseChord(text);
+  if (!c) return { root: text, extra: '', pc: null, shade: '' };
+  const [, root, extra] = /^([A-G][#b♯♭]?(?:m(?!aj))?)(.*)$/.exec(text.trim());
+  const shade = c.bass === null && c.quality === '' ? '' : c.bass === null && c.quality === 'm' ? 'minor' : 'light';
+  return { root, extra, pc: c.root, shade };
 }

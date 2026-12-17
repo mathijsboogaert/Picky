@@ -1,11 +1,14 @@
 // Network first, so a new song or fix shows up on the next open.
 // Falls back to the saved copy when offline or when the network is slow.
-const CACHE = 'picky-v1';
+const CACHE = 'picky-v2';
 const FILES = [
-  './', 'index.html', 'styles.css', 'tokens.css', 'manifest.webmanifest',
-  'js/app.js', 'js/music.js', 'js/chordpro.js', 'js/audio.js', 'js/follow.js',
-  'songs/index.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'fonts/chango.woff2', 'fonts/atkinson-next.woff2',
+  './', 'index.html', 'manifest.webmanifest', 'songs/index.json',
+  'css/tokens.css', 'css/chords.css', 'css/base.css', 'css/components.css', 'css/screens.css',
+  'js/app.js', 'js/store.js', 'js/songs.js', 'js/player.js', 'js/music.js', 'js/chordpro.js', 'js/audio.js', 'js/follow.js', 'js/instrument-ear.js',
+  'js/ui/dom.js', 'js/ui/components.js', 'js/ui/sheet-music.js', 'js/ui/art.js',
+  'js/screens/songs.js', 'js/screens/song.js', 'js/screens/song-settings.js', 'js/screens/tuner.js', 'js/screens/add.js',
+  'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/archivo.woff2', 'fonts/atkinson-next.woff2',
 ];
 
 self.addEventListener('install', (e) => {

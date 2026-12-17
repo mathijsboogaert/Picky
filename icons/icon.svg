@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Picky">
-  <rect width="512" height="512" fill="#C92A28"/>
-  <!-- strings at rest, thin to thick -->
-  <g fill="none" stroke="#F6FCF8">
-    <path d="M0 104H512" stroke-width="12"/>
-    <path d="M0 192H512" stroke-width="17"/>
-    <path d="M0 280H512" stroke-width="22"/>
-    <!-- the string being picked -->
-    <path d="M0 366C110 366 190 378 226 418Q256 450 286 418C322 378 402 366 512 366" stroke-width="28"/>
-  </g>
-  <!-- pick, three plies; stays inside the maskable safe circle -->
-  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#34121C" transform="translate(256 424) scale(.94) translate(-256 -424)"/>
-  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#F6FCF8" transform="translate(256 244) scale(.855) translate(-256 -235)"/>
-  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#FFBC2E" transform="translate(256 243) scale(.785) translate(-256 -234)"/>
+  <rect width="512" height="512" fill="#EADFCD"/>
+  <path fill="#F36B1C" d="M-20 60C90 -40 150 150 260 120C380 88 400 -60 540 -40V540H-20Z"/>
+  <path fill="#DF2A1B" d="M-20 152C90 48 154 240 266 204C384 167.6 404 18 540 40V540H-20Z"/>
+  <path fill="#F283AE" d="M-20 225.6C90 118.4 157.2 312 270.8 271.2C387.2 231.3 407.2 80.4 540 104V540H-20Z"/>
+  <path fill="#F9B92F" d="M-20 299.2C90 188.8 160.4 384 275.6 338.4C390.4 295 410.4 142.8 540 168V540H-20Z"/>
+  <path fill="#DF2A1B" d="M-20 400.4C90 285.6 164.8 483 282.2 430.8C394.8 382.5 414.8 228.6 540 256V540H-20Z"/>
+  <path fill="#F36B1C" d="M-20 474C90 356 168 555 287 498C398 446.2 418 291 540 320V540H-20Z"/>
+  <!-- a record in the shape of a pick -->
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#17130F" transform="translate(256 256) scale(0.97) translate(-256 -228)"/>
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="none" stroke="#6B6056" stroke-width="5" transform="translate(256 256) scale(0.8) translate(-256 -228)"/>
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="none" stroke="#6B6056" stroke-width="6" transform="translate(256 256) scale(0.65) translate(-256 -228)"/>
+  <circle cx="256" cy="222" r="70" fill="#EADFCD"/>
+  <circle cx="256" cy="222" r="14" fill="#17130F"/>
 </svg>

@@ -1,0 +1,130 @@
+/* Picky design tokens: colour, type and shape. */
+@font-face {
+  font-family: "Archivo Picky";
+  src: url("../fonts/archivo.woff2") format("woff2");
+  font-weight: 400 900; /* one cut: weight 900, width 80 */
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --font-display: "Archivo Picky", "Arial Black", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  /* Type: size / line height */
+  --t-now: 400 4rem/1 var(--font-display);
+  --t-note: 400 6rem/1 var(--font-display);
+  --t-title: 400 1.625rem/1.08 var(--font-display);
+  --t-row: 400 1.25rem/1.1 var(--font-display);
+  --t-next: 400 1.75rem/1 var(--font-display);
+  --t-lyric: 450 1.3125rem/1.35 var(--font-text);
+  --t-chord: 800 1.25rem/1.2 var(--font-text);
+  --t-ui: 600 1.0625rem/1.3 var(--font-text);
+  --t-small: 500 0.9375rem/1.35 var(--font-text);
+
+  /* Shape */
+  --r-plate: 12px;
+  --r-chip: 8px;
+  --r-chord: 6px;
+  --tap: 48px;
+  --gutter: 20px;
+
+  /* Brand waves: header, dock edge, tuner, empty states, icon. Never behind music. */
+  --wave-1: #DF2A1B;
+  --wave-2: #F36B1C;
+  --wave-3: #F283AE;
+  --wave-4: #F9B92F;
+
+  /* Motion */
+  --ease-settle: cubic-bezier(.2, 1.4, .4, 1);
+  --t-move: 220ms;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --page: #EADFCD;
+  --sheet: #F8F3E9;
+  --raised: #FFFDF8;
+  --ink: #17130F;
+  --muted: #5C5146;
+  --line: #CFC0A8;
+  --edge: #7C6F60;
+  --chord: #17130F;
+  --now: #17130F;
+  --on-now: #FFFDF8;
+  --ply: #17130F;
+  --control: #17130F;
+  --on-control: #FFFDF8;
+  --capo: #DCCBAF;
+  --on-capo: #17130F;
+  --tuned: #0F6644;
+  --on-tuned: #FFFDF8;
+  --string: #75685A;
+  --board: #17130F;
+  --inlay: #F8F3E9;
+  --inlay-off: #7A6E62;
+  --focus: #1552B8;
+  --danger: #A81A0E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #191511;
+    --sheet: #221D18;
+    --raised: #302923;
+    --ink: #F6EEE1;
+    --muted: #C2B5A5;
+    --line: #453C33;
+    --edge: #93867A;
+    --chord: #F6EEE1;
+    --now: #F6EEE1;
+    --on-now: #17130F;
+    --ply: #F6EEE1;
+    --control: #F6EEE1;
+    --on-control: #17130F;
+    --capo: #4A4036;
+    --on-capo: #F6EEE1;
+    --tuned: #5FD39B;
+    --on-tuned: #17130F;
+    --string: #A8998A;
+    --board: #0B0907;
+    --inlay: #F6EEE1;
+    --inlay-off: #6F645A;
+    --focus: #8CBBFF;
+    --danger: #FF8D78;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #191511;
+  --sheet: #221D18;
+  --raised: #302923;
+  --ink: #F6EEE1;
+  --muted: #C2B5A5;
+  --line: #453C33;
+  --edge: #93867A;
+  --chord: #F6EEE1;
+  --now: #F6EEE1;
+  --on-now: #17130F;
+  --ply: #F6EEE1;
+  --control: #F6EEE1;
+  --on-control: #17130F;
+  --capo: #4A4036;
+  --on-capo: #F6EEE1;
+  --tuned: #5FD39B;
+  --on-tuned: #17130F;
+  --string: #A8998A;
+  --board: #0B0907;
+  --inlay: #F6EEE1;
+  --inlay-off: #6F645A;
+  --focus: #8CBBFF;
+  --danger: #FF8D78;
+}

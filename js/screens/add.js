@@ -1,0 +1,98 @@
+// Add a song by pasting a chord sheet, or edit one.
+import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
+import { store, save, backup, restore } from '../store.js';
+import { findSong, load } from '../songs.js';
+import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead } from '../chordpro.js';
+import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export function addScreen(id) {
+  const old = id ? load(findSong(id)) : null;
+  const m = old?.meta ?? {};
+  let inst = m.instrument ?? (store.lib.inst === 'all' ? 'guitar' : store.lib.inst);
+  let capoChosen = !!old;
+
+  app.innerHTML = `${topBar(old ? 'Edit song' : 'Add song', old ? { back: `#song/${id}`, label: 'Back to the song' } : {})}
+  <main class="scroll"><form class="form" novalidate>
+    ${old && !old.mine ? '<p>Paste your version with the words. Picky keeps the strumming and timing it already knows. It stays on this phone.</p>' : ''}
+    ${button('Paste chord sheet', { id: 'paste' })}
+    <label>Chords and words<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old ? stripHead(old.source) : '')}</textarea></label>
+    <p class="small" id="found" role="status"></p>
+    ${field('Title', 'title', m.title)}${field('Artist', 'artist', m.artist)}
+    ${segmented('inst', [...GUITAR_UKULELE, ['both', 'Both']], inst, 'Instrument')}
+    <div class="pair">${field('Beats per minute', 'tempo', m.tempo, { inputmode: 'numeric', placeholder: 90 })}<label>Capo${select(Array.from({ length: 10 }, (_, i) => [i, i || 'None']), +m.capo || 0, { id: 'capo', cls: 'field' })}</label></div>
+    <p class="err" id="err" role="alert"></p>
+    <button class="btn main">Save song</button>
+    ${old ? '' : `<section class="backup"><h2>Backup</h2><p class="small">Pasted songs, favourites and learned chords live on this phone only. ${plural(store.mine.length, 'pasted song')}.</p><div>${button('Save a backup', { id: 'export' })}<label class="btn plain">Restore<input type="file" id="import" class="sr" accept=".json,application/json"></label></div><p class="small" id="backup-msg" role="status"></p></section>`}
+  </form></main>`;
+  const form = $('.form');
+  const text = $('#text');
+
+  // Reads the box, says what it found, and fills in what it can.
+  function check() {
+    const { meta, body } = importSheet(text.value);
+    const names = [...new Set(chordNames(parseSong(body)))];
+    $('#found').textContent = names.length ? `Found ${plural(names.length, 'chord')}: ${names.slice(0, 9).join(' ')}${names.length > 9 ? ' and more' : ''}`
+      : text.value.trim() ? 'No chords found yet.' : 'Chords above the words, or in [G] brackets.';
+    if (meta.capo && !capoChosen) $('#capo').value = clamp(+meta.capo || 0, 0, 9);
+    for (const k of ['title', 'artist', 'tempo']) if (meta[k] && !$(`#${k}`).value) $(`#${k}`).value = meta[k];
+    return { meta, body, names };
+  }
+  check();
+
+  function keep(source, title) {
+    const slug = title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song';
+    const songId = id ?? `my-${slug}-${Date.now().toString(36)}`;
+    const before = store.mine;
+    store.mine = [...store.mine.filter((s) => s.id !== songId), { id: songId, source }];
+    if (save()) return songId;
+    store.mine = before;
+    return null;
+  }
+
+  text.addEventListener('input', check);
+  $('#capo').addEventListener('change', () => { capoChosen = true; });
+  onTap(form, {
+    '[data-inst]': (b) => { inst = b.dataset.inst; pressOne(b, $$('[data-inst]', form)); },
+    '#paste': async () => {
+      try {
+        const pasted = await navigator.clipboard.readText();
+        if (!pasted.trim()) throw new Error('Nothing to paste');
+        text.value = pasted;
+        check();
+      } catch { text.focus(); $('#found').textContent = 'Press and hold in the box to paste.'; }
+    },
+    '#export': async () => {
+      const file = new File([backup()], 'picky-backup.json', { type: 'application/json' });
+      try {
+        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+      } catch (err) { if (err.name === 'AbortError') return; }
+      const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: file.name });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    },
+  });
+  $('#import')?.addEventListener('change', async (e) => {
+    try { $('#backup-msg').textContent = `Restored ${plural(restore(await e.target.files[0].text()), 'song')}.`; } catch (err) {
+      $('#backup-msg').textContent = err.message === 'Phone full' ? 'Phone full. Nothing restored.' : 'That is not a Picky backup.';
+    }
+    e.target.value = '';
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { meta, body, names } = check();
+    const title = $('#title').value.trim();
+    const fail = (message, focus) => { $('#err').textContent = message; focus?.focus(); };
+    if (!names.length) { fail('No chords found. Put chords above the words, or in [G] brackets.', text); return; }
+    if (!title) { fail('Add a title.', $('#title')); return; }
+    const saved = keep(toChordPro({
+      title, artist: $('#artist').value.trim(), instrument: inst, capo: +$('#capo').value || '', tempo: $('#tempo').value.trim(),
+      key: meta.key ?? m.key, time: meta.time ?? m.time, strum: meta.strum ?? m.strum, level: m.level,
+      body: old ? copyTiming(body, old.song) : body,
+    }), title);
+    if (!saved) { fail('Phone full. Song not saved.'); return; }
+    navigator.storage?.persist?.().catch(() => {});
+    location.replace(`#song/${saved}`);
+  });
+}
