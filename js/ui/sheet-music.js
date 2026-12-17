@@ -27,14 +27,32 @@ function wordLine(line, li, eventAt, pattern) {
   return `<div class="line ${line.bare ? 'bare' : ''}" data-l="${li}">${words.filter((w) => w.length).map((w) => `<span class="word">${w.map(syllable).join('')}</span>`).join('')}</div>`;
 }
 
-// Without words there is room to think in bars: one bar per row and every
-// eighth note equally wide, so the spacing is the rhythm.
-function barLine(events, li, pattern, time, withCount) {
+// Strumming in bars: one bar per row and every eighth note equally wide, so
+// the spacing is the rhythm. Words go under the bar, from where their chord starts.
+function barLine(line, events, li, pattern, time, withCount) {
   const size = pattern.length;
   const cells = events.flatMap(({ event, i }) => strumsFor(event, pattern, true).slots.map((slot, k) => ({ slot, k, i, name: event.name })));
   const cell = (c) => `<button type="button" class="cell" data-i="${c.i}" ${c.k ? 'tabindex="-1"' : ''} aria-label="${esc(c.name)} ${c.slot === '-' ? 'rest' : directions([c.slot])}">${strumArrow(c.name, c.slot)}</button>`;
+  // A chord in the middle of a word: the rest of that word stays with its start.
+  const texts = events.map(({ event }, n) => (n ? '' : line.parts.filter((p) => !p.chord).map((p) => p.text).join('')) + line.parts[event.part].text);
+  for (let n = 1; n < texts.length; n++) {
+    if (/\S$/.test(texts[n - 1]) && /^\S/.test(texts[n])) {
+      const [piece] = texts[n].match(/^\S+/);
+      texts[n - 1] += piece;
+      texts[n] = texts[n].slice(piece.length);
+    }
+  }
+  const words = new Map(events.map(({ i }, n) => [i, texts[n]]));
   const rows = [];
-  for (let k = 0; k < cells.length; k += size) rows.push(`<div class="bar-row">${cells.slice(k, k + size).map(cell).join('')}</div>`);
+  for (let k = 0; k < cells.length; k += size) {
+    const bar = cells.slice(k, k + size);
+    const starts = bar.map((c, col) => (c.k === 0 ? col : -1)).filter((col) => col >= 0);
+    const text = starts.map((col, n) => {
+      const said = words.get(bar[col].i)?.trim();
+      return said ? `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? size) + 1}">${esc(said)}</span>` : '';
+    }).join('');
+    rows.push(`<div class="bar-row">${bar.map(cell).join('')}</div>${text && !line.bare ? `<div class="bar-row lyrics">${text}</div>` : ''}`);
+  }
   const count = withCount ? `<div class="bar-row count" aria-hidden="true">${pattern.map((_, k) => `<span>${countLabel(k, time)}</span>`).join('')}</div>` : '';
   return `<div class="line bars" data-l="${li}" style="--slots:${size}">${count}${rows.join('')}</div>`;
 }
@@ -57,8 +75,8 @@ export function sheetMusic({ song, events, pattern }) {
       }
       default: {
         const own = line.parts.map((_, pi) => eventAt(li, pi)).filter(Boolean);
-        if (!pattern || !line.bare || !own.length) return wordLine(line, li, eventAt, pattern);
-        const html = barLine(own, li, pattern, time, !counted);
+        if (!pattern || !own.length) return wordLine(line, li, eventAt, pattern);
+        const html = barLine(line, own, li, pattern, time, !counted);
         counted = true;
         return html;
       }

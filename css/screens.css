@@ -64,6 +64,8 @@
 .word:has(.strums) { white-space: normal; }
 
 .bar-row { display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); max-width: calc(var(--slots) * 42px); }
+.lyrics { margin: -2px 0 8px; font: 450 calc(var(--lyric) * .85)/1.25 var(--font-text); }
+.lyrics span { padding-right: 6px; overflow-wrap: anywhere; }
 .count span { text-align: center; font: 600 .9375rem/1.3 var(--font-text); color: var(--muted); }
 .cell { display: grid; place-items: center; border-bottom: 5px solid transparent; }
 .cell .tile.strum { width: min(37px, 100% - 3px); }
