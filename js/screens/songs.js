@@ -56,7 +56,6 @@ export function songsScreen() {
   const change = (key, value) => { L[key] = value; save(); drawRows(); };
   app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
     <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${button('Tuner', { style: 'main', href: '#tuner' })}${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
-    <div class="checker"></div>
     <div class="lib-tools">
       ${segmented('inst', [['all', 'All'], ...GUITAR_UKULELE], L.inst, 'Instrument')}
       <input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off">

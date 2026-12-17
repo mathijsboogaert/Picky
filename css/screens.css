@@ -1,7 +1,7 @@
 /* Layout of each screen. Looks belong in components.css. */
 
 /* Songs */
-.lib-head { position: relative; display: flex; gap: 8px; align-items: flex-start; height: 112px; padding: 16px var(--gutter) 0; overflow: hidden; }
+.lib-head { position: relative; display: flex; gap: 8px; align-items: center; padding: 18px var(--gutter) 6px; overflow: hidden; }
 .lib-head h1 { position: relative; flex: 1; font: 400 2.25rem/1 var(--font-display); letter-spacing: -.03em; }
 .lib-head .btn, .lib-head .icon { position: relative; min-height: 44px; border-radius: var(--r-chip); }
 .lib-head .btn { padding: 0 16px; }
@@ -84,10 +84,10 @@
 .cell.is-next { border-color: var(--line); }
 
 /* Song: the dock */
-.dock { position: relative; flex: none; margin-top: -28px; z-index: 2; color: var(--inlay); pointer-events: none; }
+.dock { position: relative; flex: none; margin-top: 0; z-index: 2; color: var(--inlay); pointer-events: none; }
 .dock > * { pointer-events: auto; }
 .wave-dock { width: 100%; height: 34px; pointer-events: none; margin-bottom: -1px; }
-.dock-body { display: flex; gap: 10px; background: var(--board); padding: 6px var(--gutter) calc(16px + env(safe-area-inset-bottom)); }
+.dock-body { display: flex; gap: 10px; background: var(--board); padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom)); }
 .dock .btn { flex: 1; min-height: 48px; padding: 0 10px; font-size: 1rem; border-color: var(--inlay); }
 .dock .btn.main { flex: 1.4; background: var(--inlay); color: #17130F; }
 .dock .notice { color: var(--ink); }
