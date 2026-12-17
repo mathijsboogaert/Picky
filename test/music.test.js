@@ -75,3 +75,13 @@ test('every song file adds up to whole bars per line', async () => {
     for (const [l, n] of Object.entries(sums)) assert.equal(n % beatsInBar(s.meta.time), 0, `${f} line ${l}: ${n}`);
   }
 });
+test('words without chords get the chart chords', async () => {
+  const { fitWords, parseSong: ps, timeline } = await import('../js/chordpro.js');
+  const chart = ps('{section: Intro}\n[D:2] [Dsus4:1] [D:1]\n{section: Verse 1}\n[G:4] [D:4] [F:4] [C:4]\n{section: Verse 2}\n{rest: 16}\n{section: Verse 3}\n[G:8] [C:8]');
+  const out = fitWords('[Verse 1]\nred boat on the water\nblue sky over me\n\nsoft voices only\n\nwalking home again\nnow we go', chart);
+  assert.match(out, /\{section: Intro\}\n\[D:2\] \[Dsus4:1\] \[D:1\]/);
+  assert.match(out, /\[G:4\]red boat .*\[D:4\].*water\n\[F:4\]blue sky \[C:4\]over me/);
+  assert.match(out, /\{rest: 16\}/);
+  assert.match(out, /\[G:8\]walking home again\n\[C:8\]now we go/);
+  assert.deepEqual(timeline(ps(out)).map((e) => e.beats), timeline(chart).map((e) => e.beats));
+});

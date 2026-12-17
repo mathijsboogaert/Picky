@@ -36,7 +36,7 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 
 ### Words
 
-This repository and its site are public. Put lyrics in a file only when the song is in the public domain or the owner wrote it. For other songs add a chord chart: section names and chords per line, no words. He can paste a sheet with words on his phone; that copy stays on the phone.
+This repository and its site are public. Put lyrics in a file only when the song is in the public domain or the owner wrote it. For other songs add a chord chart: section names and chords per line, no words. He can paste a sheet with words on his phone; that copy stays on the phone. Lyrics without chords get the chart's chords placed by timing (`fitWords` in `js/chordpro.js`). He can send a song to friends with Share in the song settings.
 
 ## Code
 

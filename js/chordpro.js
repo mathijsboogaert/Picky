@@ -229,3 +229,65 @@ export function copyTiming(body, chart) {
 
 // The song without its title block, for the edit box.
 export const stripHead = (source) => source.split('\n').filter((l) => !HEADER_LINE.test(l)).join('\n').trim();
+
+// ---------- Words without chords ----------
+
+const PLAYED_ONLY = /intro|solo|instrumental|interlude|riff|ending|outro/i;
+
+// Puts the chords of a known song on pasted words that have none. Each sung
+// section of the chart takes the next stanza of words. Its beats are shared
+// out evenly over the lines, and every chord lands on the word nearest to
+// when it is played. Sections without singing keep their chords as they are.
+export function fitWords(words, chart) {
+  const stanzas = [[]];
+  for (const raw of importSheet(words).body.split('\n')) {
+    const line = raw.trim();
+    if (!line || /^\{section:/.test(line)) { if (stanzas.at(-1).length) stanzas.push([]); continue; }
+    if (!line.startsWith('{')) stanzas.at(-1).push(line);
+  }
+  if (!stanzas.at(-1).length) stanzas.pop();
+
+  const events = timeline(chart);
+  const sections = [];
+  chart.lines.forEach((l, li) => {
+    if (l.type === 'section' || !sections.length) sections.push({ name: l.type === 'section' ? l.text : '', lines: [], events: [] });
+    const s = sections.at(-1);
+    if (l.type !== 'section') s.lines.push(l);
+    s.events.push(...events.filter((e) => e.line === li && !e.rest));
+  });
+
+  const chord = (e) => `[${e.name}:${e.beats}]`;
+  const out = [];
+  let next = 0;
+  for (const s of sections) {
+    if (s.name) out.push(`{section: ${s.name}}`);
+    const stanza = PLAYED_ONLY.test(s.name) || !s.events.length ? null : stanzas[next];
+    if (!stanza) {
+      for (const l of s.lines) {
+        if (l.type === 'note') out.push(`{comment: ${l.text}}`);
+        else if (l.type === 'rest') out.push(`{rest: ${l.beats}}`);
+        else if (l.type === 'line') out.push(l.parts.map((p) => (p.chord ? `[${p.chord}${p.beats ? `:${p.beats}` : ''}]` : '') + p.text).join(''));
+      }
+      if (!PLAYED_ONLY.test(s.name) && s.lines.some((l) => l.type === 'rest')) next++;
+      out.push('');
+      continue;
+    }
+    next++;
+    const total = s.events.reduce((a, e) => a + e.beats, 0);
+    const per = total / stanza.length;
+    const placed = stanza.map((text) => ({ words: text.split(/\s+/), at: [] }));
+    let beat = 0;
+    for (const e of s.events) {
+      const row = Math.min(stanza.length - 1, Math.floor(beat / per + 1e-9));
+      const { words, at } = placed[row];
+      let w = Math.min(words.length - 1, Math.round(((beat - row * per) / per) * words.length));
+      while (at[w] && w < words.length - 1) w++;
+      at[w] = (at[w] ?? '') + chord(e);
+      beat += e.beats;
+    }
+    for (const { words, at } of placed) out.push(words.map((word, i) => (at[i] ?? '') + word).join(' '));
+    out.push('');
+  }
+  for (; next < stanzas.length; next++) out.push(...stanzas[next], '');
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}

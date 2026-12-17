@@ -2,7 +2,7 @@
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore } from '../store.js';
 import { findSong, load } from '../songs.js';
-import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead } from '../chordpro.js';
+import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords } from '../chordpro.js';
 import { isShared, unwrap } from '../share.js';
 import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
 
@@ -87,6 +87,17 @@ export function addScreen(id) {
     const { meta, body, names } = check();
     const title = $('#title').value.trim();
     const fail = (message, focus) => { $('#err').textContent = message; focus?.focus(); };
+    if (!names.length && old && text.value.trim()) {
+      text.value = fitWords(text.value, old.song);
+      check();
+      $('#err').textContent = '';
+      $('#found').textContent = 'Picky placed the chords on your words. Check them, move any that sit wrong, then tap Save song.';
+      text.focus({ preventScroll: true });
+      text.setSelectionRange(0, 0);
+      text.scrollTop = 0;
+      text.scrollIntoView({ block: 'center' });
+      return;
+    }
     if (!names.length) { fail('No chords found. Put chords above the words, or in [G] brackets.', text); return; }
     if (!title) { fail('Add a title.', $('#title')); return; }
     const saved = keep(toChordPro({
