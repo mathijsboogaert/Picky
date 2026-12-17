@@ -1,0 +1,222 @@
+// Song files (ChordPro) and pasted chord sheets.
+import { parseChord } from './music.js';
+
+const SECTION = { sov: 'Verse', start_of_verse: 'Verse', soc: 'Chorus', start_of_chorus: 'Chorus', sob: 'Bridge', start_of_bridge: 'Bridge' };
+const META = { t: 'title', st: 'artist', subtitle: 'artist', composer: 'artist' };
+
+// Returns { meta, lines }. A line is one of:
+//   { type: 'section', text }  { type: 'note', text }  { type: 'tab', text }  { type: 'gap' }
+//   { type: 'line', parts: [{ chord, text }], bare }   bare = chords without words
+export function parseSong(source) {
+  const meta = {};
+  const lines = [];
+  let inTab = false;
+  for (const raw of source.replace(/\r/g, '').split('\n')) {
+    const line = raw.trimEnd();
+    if (line.startsWith('#')) continue;
+    const d = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(line);
+    if (d) {
+      const name = d[1].toLowerCase();
+      const value = d[2] ?? '';
+      if (name === 'section') lines.push({ type: 'section', text: value });
+      else if (SECTION[name]) lines.push({ type: 'section', text: value.replace(/^label="?(.*?)"?$/, '$1') || SECTION[name] });
+      else if (name === 'c' || name === 'comment') lines.push({ type: 'note', text: value });
+      else if (name === 'sot' || name === 'start_of_tab') inTab = true;
+      else if (name === 'eot' || name === 'end_of_tab') inTab = false;
+      else if (!/^(eo|end_of)/.test(name)) meta[META[name] ?? name] = value;
+      continue;
+    }
+    if (inTab) { lines.push({ type: 'tab', text: line }); continue; }
+    if (!line.trim()) { if (lines.length && lines.at(-1).type !== 'gap') lines.push({ type: 'gap' }); continue; }
+    lines.push(parseLine(line));
+  }
+  while (lines.at(-1)?.type === 'gap') lines.pop();
+  return { meta, lines };
+}
+
+// [D:2] is a D that lasts two beats. Without a number the app estimates.
+function splitBeats(token) {
+  const m = /^(.*?)\s*:\s*(\d+(?:\.5)?)$/.exec(token.trim());
+  return m ? [m[1], +m[2]] : [token.trim(), null];
+}
+
+function parseLine(line) {
+  const parts = [];
+  let chord = null;
+  let beats = null;
+  let from = 0;
+  const re = /\[([^\]]+)\]/g;
+  let m;
+  while ((m = re.exec(line))) {
+    const text = line.slice(from, m.index);
+    if (text || chord) parts.push({ chord, text, beats });
+    [chord, beats] = splitBeats(m[1]);
+    from = re.lastIndex;
+  }
+  parts.push({ chord, text: line.slice(from), beats });
+  const bare = parts.some((p) => p.chord) && parts.every((p) => !/[\p{L}\p{N}]/u.test(p.text));
+  return { type: 'line', parts, bare };
+}
+
+export const chordNames = (song) => song.lines.flatMap((l) => (l.type === 'line' ? l.parts.map((p) => p.chord).filter((c) => c && parseChord(c)) : []));
+export const chordsPerLine = (song) => {
+  const n = song.lines.filter((l) => l.type === 'line' && l.parts.some((p) => p.chord)).length;
+  return n ? chordNames(song).length / n : 0;
+};
+
+// ---------- Pasted sheets: chords on their own line above the words ----------
+
+const FILLER = /^(\||\|\||:?\|:?|-|–|%|\.|\/|\(?x\d+\)?|\(?\d+x\)?|N\.?C\.?)$/i;
+const isChordToken = (t) => parseChord(t.replace(/[()*,|]/g, '')) !== null;
+function isChordLine(line) {
+  const tokens = line.trim().split(/\s+/).filter(Boolean);
+  const chords = tokens.filter(isChordToken).length;
+  // "A" alone can be a word, but a whole line of chord names is not a sentence.
+  return chords > 0 && tokens.every((t) => isChordToken(t) || FILLER.test(t));
+}
+const isTabLine = (line) => /^\s*[A-Ga-g]?[#b]?\s*[|:].*-{3,}/.test(line);
+const HEAD = /^\s*\[?\s*((?:verse|chorus|bridge|intro|outro|pre-?\s?chorus|post-?\s?chorus|solo|interlude|instrumental|break|hook|refrain|coda|ending|couplet|refrein|brug|tussenspel)\b[^\]]{0,24}?)\s*\]?\s*:?\s*$/i;
+
+function merge(chordLine, words) {
+  let out = '';
+  let last = 0;
+  const re = /\S+/g;
+  let m;
+  const text = words.padEnd(chordLine.length);
+  while ((m = re.exec(chordLine))) {
+    const name = m[0].replace(/[()*,|]/g, '');
+    if (!parseChord(name)) continue;
+    out += `${text.slice(last, m.index)}[${name}]`;
+    last = m.index;
+  }
+  return (out + text.slice(last)).trimEnd();
+}
+
+// Turns a pasted sheet into ChordPro. ChordPro input passes through untouched.
+export function importSheet(source) {
+  const meta = {};
+  const text = source.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').replace(/\[\/?(?:ch|tab)\]/gi, '');
+  if (/^\s*\{[a-z_]+\s*[:}]/im.test(text)) {
+    const parsed = parseSong(text);
+    return { meta: parsed.meta, body: text.split('\n').filter((l) => !/^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum)\s*:/i.test(l)).join('\n').trim() };
+  }
+  const lines = text.split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trimEnd();
+    const info = /^\s*(capo|key|tuning|tempo|bpm|title|artist)\s*(?:on|:|=)?\s*(.+)$/i.exec(line);
+    if (info && !isChordLine(line) && (/[:=]/.test(line) || /^\s*capo\b/i.test(line)) && line.length < 60) {
+      const k = info[1].toLowerCase() === 'bpm' ? 'tempo' : info[1].toLowerCase();
+      const num = /\d+/.exec(info[2]);
+      if (k === 'capo') meta.capo = /\bno\b/i.test(line) || !num ? '0' : num[0];
+      else if (k === 'tempo') { if (num) meta.tempo = num[0]; }
+      else if (k === 'key') { const c = /[A-G][#b]?m?/.exec(info[2]); if (c) meta.key = c[0]; }
+      else meta[k] = info[2].trim();
+      continue;
+    }
+    const head = HEAD.exec(line);
+    if (head) { out.push(`{section: ${head[1].trim()}}`); continue; }
+    if (isTabLine(line)) {
+      out.push('{start_of_tab}');
+      while (i < lines.length && isTabLine(lines[i])) out.push(lines[i++].trimEnd());
+      out.push('{end_of_tab}');
+      i--;
+      continue;
+    }
+    if (isChordLine(line)) {
+      const next = lines[i + 1] ?? '';
+      if (next.trim() && !/(^|\s)\(?(x\d+|\d+x)\)?\s*$/i.test(line) && !isChordLine(next) && !HEAD.test(next) && !isTabLine(next)) { out.push(merge(line, next)); i++; }
+      else out.push(line.trim().split(/\s+/).map((t) => t.replace(/[()*,|]/g, '')).filter((t) => parseChord(t)).map((t) => `[${t}]`).join(' '));
+      // "x4" is written out, so the page never sends you back up.
+      const times = /(?:^|\s)\(?(?:x(\d+)|(\d+)x)\)?(?:\s|$)/i.exec(line);
+      if (times ) for (let n = Math.min(8, +(times[1] ?? times[2])); n > 1; n--) out.push(out.at(-1));
+      continue;
+    }
+    out.push(line);
+  }
+  return { meta, body: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+}
+
+export function toChordPro({ title, artist, instrument, capo, key, level, tempo, time, strum, body }) {
+  const head = Object.entries({ title, artist, instrument, key, capo, level, tempo, time, strum })
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `{${k}: ${String(v).replace(/[{}\n]/g, ' ').trim()}}`);
+  return `${head.join('\n')}\n\n${body.trim()}\n`;
+}
+
+// ---------- Timing ----------
+
+export const beatsInBar = (time) => { const [n, d] = (time ?? '4/4').split('/').map(Number); return n && d ? (n * 4) / d : 4; };
+const family = (c) => `${c.root}${/^(m(?!aj)|dim)/.test(c.quality) ? 'm' : ''}/${c.bass ?? ''}`;
+
+// Every chord of the song in playing order: { name, line, part, beats, at, group }.
+// `at` is the beat position inside its line. Quick variations on one chord
+// (D Dsus4 D) share a group, because the ear hears them as one chord.
+export function timeline(song, time = song.meta.time) {
+  const bar = beatsInBar(time);
+  const events = [];
+  let group = -1;
+  song.lines.forEach((l, line) => {
+    if (l.type !== 'line') return;
+    const list = l.parts.map((p, part) => ({ p, part, c: p.chord && parseChord(p.chord) })).filter((x) => x.c);
+    if (!list.length) {
+      if (!l.bare && events.length && !events.at(-1).exact) events.at(-1).beats += 2 * bar;
+      return;
+    }
+    const runs = [];
+    for (const x of list) {
+      if (runs.length && family(runs.at(-1)[0].c) === family(x.c)) runs.at(-1).push(x);
+      else runs.push([x]);
+    }
+    const share = runs.length === 1 && !l.bare ? 2 * bar : runs.length > 4 ? bar / 2 : bar;
+    let at = 0;
+    for (const run of runs) {
+      group++;
+      run.forEach((x, i) => {
+        const guess = run.length === 1 ? share : i ? 1 : Math.max(1, share - run.length + 1);
+        const beats = x.p.beats ?? guess;
+        events.push({ name: x.p.chord, line, part: x.part, beats, exact: x.p.beats !== null, at, group });
+        at += beats;
+      });
+    }
+  });
+  return events;
+}
+
+export const parseStrum = (text, time) => {
+  const size = Math.round(beatsInBar(time) * 2);
+  const slots = [...(text ?? '').toUpperCase().replace(/[^DU.-]/g, '')].map((c) => (c === '.' ? '-' : c));
+  if (!slots.includes('D') && !slots.includes('U')) return Array.from({ length: size }, (_, i) => (i % 2 ? '-' : 'D'));
+  return Array.from({ length: size }, (_, i) => slots[i % slots.length]);
+};
+
+// The strums of one chord: slots are eighth notes, '-' is a rest.
+export function strumsFor(event, pattern) {
+  const size = pattern.length;
+  const total = Math.max(1, Math.round(event.beats * 2));
+  const times = total > size && total % size === 0 ? total / size : 1;
+  const from = Math.round(event.at * 2);
+  const slots = Array.from({ length: total / times }, (_, i) => pattern[(from + i) % size]);
+  if (slots.every((s) => s === '-')) slots[0] = 'D';
+  return { slots, times };
+}
+
+// Puts the timing of a chart into a pasted version of the same song.
+export function copyTiming(body, chart) {
+  const a = [...body.matchAll(/\[([^\]]+)\]/g)].map((m) => parseChord(m[1]));
+  const b = timeline(chart).filter((e) => e.exact).map((e) => ({ beats: e.beats, c: parseChord(e.name) }));
+  const same = (x, y) => x && x.root === y.root && /^m(?!aj)/.test(x.quality) === /^m(?!aj)/.test(y.quality) ? (x.quality === y.quality ? 2 : 1) : 0;
+  const t = Array.from({ length: a.length + 1 }, () => new Float64Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
+    const m = same(a[i], b[j].c);
+    t[i][j] = Math.max(t[i + 1][j], t[i][j + 1], m ? m + t[i + 1][j + 1] : 0);
+  }
+  const beats = new Map();
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    const m = same(a[i], b[j].c);
+    if (m && t[i][j] === m + t[i + 1][j + 1]) beats.set(i++, b[j++].beats);
+    else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+  }
+  let n = -1;
+  return body.replace(/\[([^\]:]+)\]/g, (whole, name) => (beats.has(++n) ? `[${name}:${beats.get(n)}]` : whole));
+}

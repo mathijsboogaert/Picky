@@ -1,0 +1,285 @@
+// Notes, chord names, transposing, chord shapes and difficulty.
+
+const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const LETTER = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const mod = (n) => ((n % 12) + 12) % 12;
+
+export const noteToPc = (name) => {
+  const m = /^([A-G])([#b♯♭]?)$/.exec(name);
+  if (!m) return null;
+  const shift = m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0;
+  return mod(LETTER[m[1]] + shift);
+};
+export const pcToNote = (pc, flats = false) => (flats ? FLAT : SHARP)[mod(pc)];
+
+// Quality name to intervals above the root.
+const QUALITY = {
+  '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9],
+  7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], mmaj7: [0, 3, 7, 11],
+  9: [0, 2, 4, 7, 10], m9: [0, 2, 3, 7, 10], maj9: [0, 2, 4, 7, 11],
+  11: [0, 2, 5, 7, 10], m11: [0, 3, 5, 7, 10], 13: [0, 4, 7, 9, 10],
+  69: [0, 2, 4, 7, 9], add9: [0, 2, 4, 7], madd9: [0, 2, 3, 7], add11: [0, 4, 5, 7],
+  sus2: [0, 2, 7], sus4: [0, 5, 7], '7sus4': [0, 5, 7, 10], '7sus2': [0, 2, 7, 10],
+  dim: [0, 3, 6], dim7: [0, 3, 6, 9], m7b5: [0, 3, 6, 10], aug: [0, 4, 8],
+  '7#5': [0, 4, 8, 10], '7b5': [0, 4, 6, 10], '7#9': [0, 3, 4, 7, 10], '7b9': [0, 1, 4, 7, 10],
+};
+
+function normalQuality(q) {
+  let s = q.replace(/[()\s]/g, '').replace(/♯/g, '#').replace(/♭/g, 'b');
+  s = s.replace(/^(min|mi|-)/, 'm').replace(/^(Maj|MAJ|Ma|ma(?!j)|M(?!aj))/, 'maj').replace(/Δ7?/, 'maj7');
+  s = s.replace(/°|º/, 'dim').replace(/^o(?=7|$)/, 'dim').replace(/ø7?/, 'm7b5').replace(/^\+/, 'aug');
+  s = s.replace(/^mmaj7$/i, 'mmaj7').replace(/^mM7$/, 'mmaj7').replace(/^sus$/, 'sus4').replace(/^7sus$/, '7sus4');
+  s = s.replace(/^add2$/, 'add9').replace(/^2$/, 'sus2').replace(/^4$/, 'sus4').replace(/^6\/9$/, '69').replace(/^aug7$/, '7#5');
+  return s === 'maj' ? '' : s;
+}
+
+// Returns null when the text is not a chord we understand.
+export function parseChord(text) {
+  const m = /^([A-G])([#b♯♭]?)(.*?)(?:\/([A-G][#b♯♭]?))?$/.exec(text.trim());
+  if (!m) return null;
+  const quality = normalQuality(m[3]);
+  if (!Object.hasOwn(QUALITY, quality)) return null;
+  const root = noteToPc(m[1] + m[2]);
+  const bass = m[4] ? noteToPc(m[4]) : null;
+  return { root, quality, suffix: m[3], bass, flat: /[b♭]/.test(m[2]) };
+}
+
+export function chordPcs(chord) {
+  const set = new Set(QUALITY[chord.quality].map((i) => mod(chord.root + i)));
+  if (chord.bass !== null) set.add(chord.bass);
+  return [...set];
+}
+
+export function transposeChord(text, steps, flats) {
+  if (!steps) return text;
+  const c = parseChord(text);
+  if (!c) return text;
+  const name = pcToNote(c.root + steps, flats) + c.suffix;
+  return c.bass === null ? name : `${name}/${pcToNote(c.bass + steps, flats)}`;
+}
+
+// Flat spelling reads better in F, Bb, Eb, Ab, Db and their relative minors.
+export function prefersFlats(key) {
+  const c = key && parseChord(key);
+  if (!c) return false;
+  const major = c.quality.startsWith('m') && !c.quality.startsWith('maj') ? mod(c.root + 3) : c.root;
+  return [5, 10, 3, 8, 1].includes(major);
+}
+
+// Best fitting major or minor key for a list of chord names.
+export function guessKey(names) {
+  const chords = names.map(parseChord).filter(Boolean);
+  if (!chords.length) return null;
+  let best = null;
+  for (let root = 0; root < 12; root++) {
+    for (const minor of [false, true]) {
+      const scale = (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((i) => mod(root + i));
+      let score = 0;
+      for (const c of chords) for (const pc of chordPcs(c)) score += scale.includes(pc) ? 1 : -2;
+      const isTonic = (c) => c.root === root && (minor ? /^m(?!aj)/.test(c.quality) : !/^m(?!aj)/.test(c.quality));
+      score += chords.filter(isTonic).length * 1.5;
+      if (isTonic(chords[0])) score += 3;
+      if (isTonic(chords.at(-1))) score += 4;
+      if (!best || score > best.score) best = { score, root, minor };
+    }
+  }
+  const sfx = best.minor ? 'm' : '';
+  const sharp = pcToNote(best.root) + sfx;
+  return prefersFlats(sharp) ? pcToNote(best.root, true) + sfx : sharp;
+}
+
+// ---------- Chord shapes ----------
+
+export const INSTRUMENTS = {
+  guitar: { name: 'Guitar', strings: [4, 9, 2, 7, 11, 4] },
+  ukulele: { name: 'Ukulele', strings: [7, 0, 4, 9] },
+};
+
+// Frets from the lowest string up; x is muted. Second string holds fingers.
+const GUITAR = {
+  C: ['x32010', '-32-1-'], D: ['xx0232', '---132'], E: ['022100', '-231--'], G: ['320003', '21---3'], A: ['x02220', '--123-'],
+  Am: ['x02210', '--231-'], Dm: ['xx0231', '---231'], Em: ['022000', '-23---'],
+  A7: ['x02020', '--2-3-'], B7: ['x21202', '-213-4'], C7: ['x32310', '-3241-'], D7: ['xx0212', '---213'], E7: ['020100', '-2-1--'], G7: ['320001', '32---1'],
+  Am7: ['x02010', '--2-1-'], Dm7: ['xx0211', '---211'], Em7: ['022030', '-12-4-'],
+  Cmaj7: ['x32000', '-32---'], Dmaj7: ['xx0222', '---111'], Fmaj7: ['xx3210', '--321-'], Gmaj7: ['320002', '32---1'], Amaj7: ['x02120', '--213-'], Emaj7: ['021100', '-312--'],
+  Asus2: ['x02200', '--12--'], Asus4: ['x02230', '--123-'], Dsus2: ['xx0230', '---13-'], Dsus4: ['xx0233', '---134'], Esus4: ['022200', '-234--'],
+  Cadd9: ['x32030', '-21-3-'], Gsus4: ['3x0013', '3---14'], G6: ['320000', '21----'], A7sus4: ['x02030', '--1-3-'],
+  'G/B': ['x20003', '-1---3'], 'D/F#': ['200232', '1--243'], 'C/G': ['332010', '342-1-'], 'Am/G': ['302210', '3-241-'], 'C/B': ['x22010', '-23-1-'], 'A/C#': ['x42220', '-4123-'], 'C/E': ['032010', '-32-1-'], 'G/F#': ['220003', '12---3'],
+  F: ['133211', '134211'], Bm: ['x24432', '-13421'], Bb: ['x13331', '-12341'],
+};
+// Movable shapes, root on the low E string or the A string.
+const MOVE_E = {
+  '': [[0, 2, 2, 1, 0, 0], '134211'], m: [[0, 2, 2, 0, 0, 0], '134111'], 7: [[0, 2, 0, 1, 0, 0], '131211'], m7: [[0, 2, 0, 0, 0, 0], '131111'],
+  maj7: [[0, null, 1, 1, 0, null], '2-341-'], sus4: [[0, 2, 2, 2, 0, 0], '123411'], 5: [[0, 2, 2, null, null, null], '134---'], '7sus4': [[0, 2, 0, 2, 0, 0], '131411'],
+};
+const MOVE_A = {
+  '': [[null, 0, 2, 2, 2, 0], '-12341'], m: [[null, 0, 2, 2, 1, 0], '-13421'], 7: [[null, 0, 2, 0, 2, 0], '-13141'], m7: [[null, 0, 2, 0, 1, 0], '-13121'],
+  maj7: [[null, 0, 2, 1, 2, 0], '-13241'], sus2: [[null, 0, 2, 2, 0, 0], '-13411'], sus4: [[null, 0, 2, 2, 3, 0], '-12341'], 5: [[null, 0, 2, 2, null, null], '-134--'],
+  '7sus4': [[null, 0, 2, 0, 3, 0], '-13141'], m7b5: [[null, 0, 1, 0, 1, null], '-1324-'],
+};
+
+const fromText = ([frets, fingers]) => ({
+  frets: [...frets].map((f) => (f === 'x' ? null : +f)),
+  fingers: [...fingers].map((f) => (f === '-' ? 0 : +f)),
+});
+
+function canonical(c) {
+  const q = c.quality;
+  const names = [pcToNote(c.root) + q, pcToNote(c.root, true) + q];
+  if (c.bass !== null) return names.flatMap((n) => [`${n}/${pcToNote(c.bass)}`, `${n}/${pcToNote(c.bass, true)}`]);
+  return names;
+}
+
+function withBarre(shape) {
+  let barre = null;
+  const first = shape.fingers.reduce((a, f, i) => (f === 1 ? [...a, i] : a), []);
+  if (first.length > 1 && first.every((i) => shape.frets[i] === shape.frets[first[0]])) {
+    barre = { fret: shape.frets[first[0]], from: first[0], to: first.at(-1) };
+  }
+  return { ...shape, barre };
+}
+
+// Small search for shapes not in the table: every chord tone, short stretch.
+function searchShape(chord, strings) {
+  const pcs = chordPcs(chord);
+  const uke = strings.length === 4;
+  let best = null;
+  for (let base = 0; base <= 9; base++) {
+    const options = strings.map((open) => {
+      const list = [];
+      if (pcs.includes(open)) list.push(0);
+      for (let f = Math.max(1, base); f <= base + 3; f++) if (pcs.includes(mod(open + f))) list.push(f);
+      if (!uke) list.push(null);
+      return list;
+    });
+    const walk = (i, frets) => {
+      if (i < strings.length) { for (const f of options[i]) walk(i + 1, [...frets, f]); return; }
+      const on = frets.map((f, s) => (f === null ? null : s)).filter((s) => s !== null);
+      if (on.length < Math.min(4, strings.length)) return;
+      for (let s = on[0]; s <= on.at(-1); s++) if (frets[s] === null) return;
+      const sounding = on.map((s) => mod(strings[s] + frets[s]));
+      const need = pcs.length > strings.length ? pcs.filter((p) => p !== mod(chord.root + 7)) : pcs;
+      const missing = need.filter((p) => !sounding.includes(p)).length;
+      if (missing > Math.max(0, need.length - strings.length)) return;
+      if (!uke && sounding[0] !== (chord.bass ?? chord.root)) return;
+      const held = frets.filter((f) => f);
+      const low = held.length ? Math.min(...held) : 0;
+      const high = held.length ? Math.max(...held) : 0;
+      const lows = held.filter((f) => f === low).length;
+      const open = frets.filter((f) => f === 0).length;
+      const fingersNeeded = held.length > 4 || (lows > 1 && !open && held.length > 3) ? held.length - lows + 1 : held.length;
+      if (fingersNeeded > 4) return;
+      if (held.length > 4 && open) return;
+      const cost = held.reduce((a, f) => a + f, 0) + (high - low) * 1.5 + held.length * 0.8 + (strings.length - on.length) * 2 + low;
+      if (!best || cost < best.cost) best = { cost, frets };
+    };
+    walk(0, []);
+  }
+  if (!best) return null;
+  return { frets: best.frets, fingers: autoFingers(best.frets) };
+}
+
+function autoFingers(frets) {
+  const held = frets.map((f, i) => ({ f, i })).filter((x) => x.f);
+  const fingers = frets.map(() => 0);
+  if (!held.length) return fingers;
+  const low = Math.min(...held.map((x) => x.f));
+  const lows = held.filter((x) => x.f === low);
+  const open = frets.includes(0);
+  const barre = lows.length > 1 && !open && held.length > 3;
+  let next = 1;
+  if (barre) { lows.forEach((x) => { fingers[x.i] = 1; }); next = 2; }
+  else if (low === 2 && held.length < 4) next = held.length === 3 ? 1 : 2;
+  else if (low >= 3 && held.length === 1) next = 3;
+  held.filter((x) => !barre || x.f !== low).sort((a, b) => a.f - b.f || a.i - b.i).forEach((x) => { fingers[x.i] = Math.min(4, next++); });
+  return fingers;
+}
+
+const UKE = {
+  C: ['0003', '---3'], Am: ['2000', '2---'], F: ['2010', '2-1-'], C7: ['0001', '---1'], A: ['2100', '21--'], A7: ['0100', '-1--'],
+  G: ['0232', '-132'], G7: ['0212', '-213'], D: ['2220', '123-'], Dm: ['2210', '231-'], Em: ['0432', '-321'], Gm: ['0231', '-231'],
+  D7: ['2223', '1112'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
+  Am7: ['0000', '----'], Cmaj7: ['0002', '---2'], Em7: ['0202', '-1-2'], Dm7: ['2213', '2314'], Fm: ['1013', '1-24'], Cm: ['0333', '-123'],
+  Eb: ['0331', '-231'], Ab: ['5343', '3121'], B7: ['2322', '1211'], 'F#m': ['2120', '213-'], Gsus4: ['0233', '-123'], Fmaj7: ['2413', '2413'],
+};
+
+const cache = new Map();
+export function chordShape(text, instrument = 'guitar') {
+  const id = `${instrument}:${text}`;
+  if (!cache.has(id)) cache.set(id, findShape(text, instrument));
+  return cache.get(id);
+}
+
+function findShape(text, instrument) {
+  const c = parseChord(text);
+  if (!c) return null;
+  if (instrument === 'ukulele') {
+    const simple = { ...c, bass: null };
+    for (const n of canonical(simple)) if (UKE[n]) return withBarre(fromText(UKE[n]));
+    const s = searchShape(simple, INSTRUMENTS.ukulele.strings);
+    return s && withBarre(s);
+  }
+  for (const n of canonical(c)) if (GUITAR[n]) return withBarre(fromText(GUITAR[n]));
+  if (c.bass === null) {
+    const onE = mod(c.root - 4) || 12;
+    const onA = mod(c.root - 9) || 12;
+    const options = [[MOVE_E[c.quality], onE], [MOVE_A[c.quality], onA]].filter(([s]) => s).sort((a, b) => a[1] - b[1]);
+    if (options.length) {
+      const [[offsets, fingers], fret] = options[0];
+      return withBarre({ frets: offsets.map((o) => (o === null ? null : o + fret)), fingers: [...fingers].map((f) => (f === '-' ? 0 : +f)) });
+    }
+  }
+  const s = searchShape(c, INSTRUMENTS.guitar.strings);
+  return s ? withBarre(s) : findShape(text.replace(/\/.*$/, ''), instrument === 'guitar' && c.bass !== null ? 'guitar' : 'none');
+}
+
+// ---------- Difficulty, from the guitar teacher's rubric ----------
+
+const AWKWARD = {
+  guitar: new Set(['B7', 'C7', 'G7', 'Fmaj7']),
+  ukulele: new Set(['G', 'G7', 'Dm', 'D', 'Em', 'Gm']),
+};
+const HARD_UKE = new Set(['Bb', 'A#', 'Bm', 'E', 'Eb', 'D#']);
+
+export function shapeLevel(name, instrument) {
+  const c = parseChord(name);
+  if (!c) return 0;
+  const plain = pcToNote(c.root, c.flat) + c.quality;
+  const shape = chordShape(name, instrument);
+  if (instrument === 'ukulele' && HARD_UKE.has(plain)) return 2;
+  // A short barre over two strings is awkward; three or more is a real barre.
+  if (shape?.barre) return shape.barre.to - shape.barre.from >= (instrument === 'ukulele' ? 2 : 3) ? 2 : 1;
+  if (AWKWARD[instrument].has(plain) || (c.bass !== null && instrument === 'guitar')) return 1;
+  const held = shape ? shape.frets.filter((f) => f).length : 4;
+  const highest = shape ? Math.max(0, ...shape.frets.map((f) => f ?? 0)) : 9;
+  return held > 3 || highest > 4 ? 1 : 0;
+}
+
+export function difficulty(names, { instrument = 'guitar', perLine = 2 } = {}) {
+  const list = names.filter((n) => parseChord(n));
+  if (!list.length) return { level: 1, reason: 'No chords yet', barres: [] };
+  const distinct = [...new Set(list)];
+  const barres = distinct.filter((n) => shapeLevel(n, instrument) === 2);
+  const share = list.filter((n) => barres.includes(n)).length / list.length;
+  const hardest = barres.length ? (share > 0.25 ? 3 : 2) : Math.max(...distinct.map((n) => shapeLevel(n, instrument)));
+  const count = distinct.length > 5 ? 2 : distinct.length > 3 ? 1 : 0;
+  const rate = perLine >= 3.5 ? 2 : perLine >= 1.75 ? 1 : 0;
+  const total = hardest + count + rate;
+  let level = total <= 1 ? 1 : total === 2 ? 2 : total <= 4 ? 3 : total === 5 ? 4 : 5;
+  if (barres.length) level = Math.max(3, level);
+  const n = distinct.length;
+  const reason = barres.length ? `has ${barres.slice(0, 2).join(' and ')} barre` : rate === 2 ? 'quick changes' : `${n} open chord${n === 1 ? '' : 's'}`;
+  return { level, reason, barres };
+}
+
+// Same sounding key, friendlier shapes: capo 0 to 5 with the fewest barres.
+export function easiestCapo(soundingNames, instrument = 'guitar', flats = false) {
+  let best = null;
+  for (let capo = 0; capo <= 5; capo++) {
+    const names = soundingNames.map((n) => transposeChord(n, -capo, flats));
+    const score = names.reduce((a, n) => a + [0, 1, 4][shapeLevel(n, instrument)], 0) / names.length + capo * 0.02;
+    if (!best || score < best.score - 1e-9) best = { capo, score };
+  }
+  return best.capo;
+}

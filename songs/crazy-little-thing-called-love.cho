@@ -1,0 +1,63 @@
+{title: Crazy Little Thing Called Love}
+{artist: Queen}
+{instrument: guitar}
+{key: D}
+{level: 4}
+{tempo: 154}
+{time: 4/4}
+{strum: D - D U D - D U}
+
+{section: Intro}
+[D:2] [Dsus4:1] [D:1]
+[D:2] [Dsus4:1] [D:1]
+[D:2] [Dsus4:1] [D:1]
+[D:2] [Dsus4:1] [D:1]
+
+{section: Verse 1}
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:4] [Bb:2] [C:2] [D:8]
+
+{section: Verse 2}
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:4] [Bb:2] [C:2] [D:8]
+
+{section: Bridge}
+[G:8] [C:4] [G:4]
+[Bb:8]
+[E:2] [A:2] [F:4] [E:2] [A:2]
+
+{section: Verse 3}
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:4] [Bb:2] [C:2] [D:8]
+
+{section: Solo}
+[Bb:8] [D:8]
+[Bb:8]
+[E:2] [A:2] [F:4] [E:2] [A:2]
+
+{section: Verse 4}
+{comment: Voices and claps only. Mute the strings and wait.}
+
+{section: Verse 5}
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
+[G:4] [C:2] [G/B:2]
+[D:4] [Bb:2] [C:2] [D:8]
+
+{section: Outro}
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:8]

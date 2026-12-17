@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Picky">
+  <rect width="512" height="512" fill="#C92A28"/>
+  <!-- strings at rest, thin to thick -->
+  <g fill="none" stroke="#F6FCF8">
+    <path d="M0 104H512" stroke-width="12"/>
+    <path d="M0 192H512" stroke-width="17"/>
+    <path d="M0 280H512" stroke-width="22"/>
+    <!-- the string being picked -->
+    <path d="M0 366C110 366 190 378 226 418Q256 450 286 418C322 378 402 366 512 366" stroke-width="28"/>
+  </g>
+  <!-- pick, three plies; stays inside the maskable safe circle -->
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#34121C" transform="translate(256 424) scale(.94) translate(-256 -424)"/>
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#F6FCF8" transform="translate(256 244) scale(.855) translate(-256 -235)"/>
+  <path d="M256 66C330 66 396 80 416 112C440 152 390 262 338 342C306 392 282 424 256 424C230 424 206 392 174 342C122 262 72 152 96 112C116 80 182 66 256 66Z" fill="#FFBC2E" transform="translate(256 243) scale(.785) translate(-256 -234)"/>
+</svg>

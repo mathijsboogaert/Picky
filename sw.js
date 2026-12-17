@@ -1,0 +1,33 @@
+// Network first, so a new song or fix shows up on the next open.
+// Falls back to the saved copy when offline or when the network is slow.
+const CACHE = 'picky-v1';
+const FILES = [
+  './', 'index.html', 'styles.css', 'tokens.css', 'manifest.webmanifest',
+  'js/app.js', 'js/music.js', 'js/chordpro.js', 'js/audio.js', 'js/follow.js',
+  'songs/index.json', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/chango.woff2', 'fonts/atkinson-next.woff2',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  // Other sites of the same owner share this origin, so only touch our own caches.
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('picky-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(answer(e));
+});
+async function answer(e) {
+  const cache = await caches.open(CACHE);
+  const network = fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
+    if (r.ok) e.waitUntil(cache.put(e.request.url, r.clone()));
+    return r;
+  });
+  const saved = await cache.match(e.request, { ignoreSearch: true });
+  if (!saved) return network;
+  const slow = new Promise((done) => { setTimeout(done, 2500, saved); });
+  const fresh = network.then((r) => (r.ok ? r : saved), () => saved);
+  return Promise.race([fresh, slow]);
+}

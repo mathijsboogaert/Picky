@@ -1,0 +1,125 @@
+/* Picky design tokens: colour, type and shape. */
+@font-face {
+  font-family: "Chango";
+  src: url("fonts/chango.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --font-display: "Chango", "Arial Black", sans-serif;
+  --font-text: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+
+  /* Type: size / line height */
+  --t-now: 400 4rem/1 var(--font-display);
+  --t-note: 400 6rem/1 var(--font-display);
+  --t-title: 400 1.5rem/1.15 var(--font-display);
+  --t-row: 400 1.0625rem/1.2 var(--font-display);
+  --t-next: 400 1.75rem/1 var(--font-display);
+  --t-lyric: 450 1.3125rem/1.35 var(--font-text);
+  --t-chord: 800 1.25rem/1.2 var(--font-text);
+  --t-ui: 600 1.0625rem/1.3 var(--font-text);
+  --t-small: 500 0.9375rem/1.35 var(--font-text);
+
+  /* Shape */
+  --r-plate: 30px 10px 30px 10px;
+  --r-chip: 14px 5px 14px 5px;
+  --r-chord: 10px 4px 10px 4px;
+  --ply-ring: inset 0 0 0 3px var(--now), inset 0 0 0 5px var(--ply);
+  --tap: 48px;
+  --gutter: 20px;
+
+  /* Motion */
+  --ease-settle: cubic-bezier(.2, 1.4, .4, 1);
+  --t-move: 220ms;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --page: #BFE3D2;
+  --sheet: #E3F4EA;
+  --raised: #F6FCF8;
+  --ink: #34121C;
+  --muted: #654550;
+  --line: #8FBFAA;
+  --edge: #5B7F70;
+  --chord: #A81C22;
+  --now: #FFBC2E;
+  --on-now: #34121C;
+  --ply: #34121C;
+  --control: #34121C;
+  --on-control: #F6FCF8;
+  --capo: #FFB3A3;
+  --on-capo: #34121C;
+  --tuned: #14664A;
+  --on-tuned: #F6FCF8;
+  --string: #7A5A45;
+  --board: #34121C;
+  --inlay: #F6FCF8;
+  --inlay-off: #8A6570;
+  --focus: #0B5C8A;
+  --danger: #A81C22;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #2B0F18;
+    --sheet: #371722;
+    --raised: #4B2431;
+    --ink: #E3F4EA;
+    --muted: #CDB4BA;
+    --line: #643945;
+    --edge: #A97C88;
+    --chord: #FF9C88;
+    --now: #F4AE28;
+    --on-now: #34121C;
+    --ply: #34121C;
+    --control: #BFE3D2;
+    --on-control: #2B0F18;
+    --capo: #FFB3A3;
+    --on-capo: #34121C;
+    --tuned: #74D6AC;
+    --on-tuned: #2B0F18;
+    --string: #C9A07C;
+    --board: #14060B;
+    --inlay: #E3F4EA;
+    --inlay-off: #7E5862;
+    --focus: #7CC8F2;
+    --danger: #FF9C88;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #2B0F18;
+  --sheet: #371722;
+  --raised: #4B2431;
+  --ink: #E3F4EA;
+  --muted: #CDB4BA;
+  --line: #643945;
+  --edge: #A97C88;
+  --chord: #FF9C88;
+  --now: #F4AE28;
+  --on-now: #34121C;
+  --ply: #34121C;
+  --control: #BFE3D2;
+  --on-control: #2B0F18;
+  --capo: #FFB3A3;
+  --on-capo: #34121C;
+  --tuned: #74D6AC;
+  --on-tuned: #2B0F18;
+  --string: #C9A07C;
+  --board: #14060B;
+  --inlay: #E3F4EA;
+  --inlay-off: #7E5862;
+  --focus: #7CC8F2;
+  --danger: #FF9C88;
+}
