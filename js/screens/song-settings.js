@@ -37,7 +37,7 @@ export function songSettings({ id, view, pattern, redraw }) {
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
       settingRow('Change key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
       v.inst === 'guitar' ? settingRow('Make it easier', best === v.capo ? 'Already the easiest' : `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier', disabled: best === v.capo })) : '',
-      settingRow('Text size', '', stepper('size', store.size, 18, 34, 'Text size')),
+      settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
       settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` })),
       v.mine ? settingRow(isShipped(id) ? 'Your version' : 'This song', '', button('Delete', { style: 'danger', id: 'delete' })) : '',
     ].join(''));
@@ -49,7 +49,7 @@ export function songSettings({ id, view, pattern, redraw }) {
       '[data-slot]': (b) => apply(() => { const s = pattern(); s[b.dataset.slot] = NEXT_SLOT[s[b.dataset.slot]]; p.strum = s.join(' '); p.strums = true; }, `[data-slot="${b.dataset.slot}"]`),
       '[data-step]': (b) => apply(() => {
         const d = +b.dataset.d;
-        if (b.dataset.step === 'size') store.size += d * 2;
+        if (b.dataset.step === 'size') store.size += d;
         else p[b.dataset.step] = v[b.dataset.step] + d;
       }, `[data-step="${b.dataset.step}"][data-d="${b.dataset.d}"]`),
       '#original': () => apply(() => { delete p.steps; delete p.capo; }),

@@ -1,7 +1,7 @@
 // Everything saved on this phone.
 const KEY = 'picky';
 const DEFAULTS = {
-  size: 22, // text size
+  size: 19, // text size
   lib: { inst: 'all', sort: 'recent' },
   tuner: { inst: 'guitar', low: false },
 };
@@ -18,7 +18,7 @@ function read() {
     mine: songs(saved.mine), // pasted songs: { id, source }
     prefs: isObject(saved.prefs) ? saved.prefs : {}, // per song: inst, capo, steps, strums, strum, speed, fav, played
     known: { guitar: strings(saved.known?.guitar), ukulele: strings(saved.known?.ukulele) }, // learned chords
-    size: saved.size >= 18 && saved.size <= 34 ? saved.size : DEFAULTS.size,
+    size: saved.size >= 14 && saved.size <= 34 ? saved.size : DEFAULTS.size,
     lib: { ...DEFAULTS.lib, ...(isObject(saved.lib) ? saved.lib : {}) },
     tuner: { ...DEFAULTS.tuner, ...(isObject(saved.tuner) ? saved.tuner : {}) },
   };
