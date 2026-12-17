@@ -94,7 +94,7 @@ function merge(chordLine, words) {
   return (out + text.slice(last)).trimEnd();
 }
 
-const HEADER_LINE = /^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum)\s*:/i;
+const HEADER_LINE = /^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum|pick|view)\s*:/i;
 
 // Turns a pasted sheet into ChordPro. ChordPro input passes through untouched.
 export function importSheet(source) {
@@ -141,8 +141,8 @@ export function importSheet(source) {
   return { meta, body: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
 }
 
-export function toChordPro({ title, artist, instrument, capo, key, level, tempo, time, strum, body }) {
-  const head = Object.entries({ title, artist, instrument, key, capo, level, tempo, time, strum })
+export function toChordPro({ title, artist, instrument, capo, key, level, tempo, time, strum, pick, view, body }) {
+  const head = Object.entries({ title, artist, instrument, key, capo, level, tempo, time, strum, pick, view })
     .filter(([, v]) => v !== undefined && v !== null && v !== '')
     .map(([k, v]) => `{${k}: ${String(v).replace(/[{}\n]/g, ' ').trim()}}`);
   return `${head.join('\n')}\n\n${body.trim()}\n`;
@@ -203,7 +203,7 @@ export function strumsFor(event, pattern, whole = false) {
   const times = !whole && total > size && total % size === 0 ? total / size : 1;
   const from = Math.round(event.at * 2);
   const slots = Array.from({ length: total / times }, (_, i) => pattern[(from + i) % size]);
-  if (slots.every((s) => s === '-')) slots[0] = 'D';
+  if (slots.every((s) => s === '-')) slots[0] = pattern.find((s) => s !== '-') ?? 'D';
   return { slots, times };
 }
 
@@ -290,4 +290,99 @@ export function fitWords(words, chart) {
   }
   for (; next < stanzas.length; next++) out.push(...stanzas[next], '');
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// ---------- A chord sheet as a map for the words ----------
+
+const sameChord = (x, y) => (x && y && x.root === y.root && /^m(?!aj)/.test(x.quality) === /^m(?!aj)/.test(y.quality) ? (x.quality === y.quality ? 2 : 1) : 0);
+
+// Keeps the chart's chords and timing, and uses the pasted sheet only to know
+// where they go in the words. Pasted chords are matched to the chart in order.
+// A chart chord the sheet leaves out stays with the chord before it.
+// Returns { body, matched, total } (pasted chords found in the chart), or null
+// when too little matches.
+export function keepChartChords(body, chart) {
+  const pieces = body.split(/(\[[^\]]+\])/);
+  const pasted = pieces.map((p, k) => (k % 2 ? parseChord(p.slice(1, -1).replace(/:.*$/, '')) : null));
+  const at = pasted.map((c, k) => (c ? k : -1)).filter((k) => k >= 0);
+  const events = timeline(chart).filter((e) => !e.rest);
+  // Where each chord is: its section, and whether it sits above words.
+  const label = (name) => (name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const sectionOf = (li) => chart.lines.slice(0, li + 1).findLast((l) => l.type === 'section')?.text;
+  const chartSide = events.map((e) => ({ c: parseChord(e.name), section: label(sectionOf(e.line)), played: PLAYED_ONLY.test(sectionOf(e.line) ?? '') }));
+  let offset = 0;
+  let section = '';
+  const sheetSide = pieces.map((p, k) => {
+    const start = offset;
+    offset += p.length;
+    if (k % 2 === 0) { const heads = [...p.matchAll(/\{section:\s*([^}]*)\}/g)]; if (heads.length) section = label(heads.at(-1)[1]); return null; }
+    const line = body.slice(body.lastIndexOf('\n', start) + 1, (body.indexOf('\n', start) + 1 || body.length + 1) - 1);
+    return { c: pasted[k], section, sung: /\p{L}{2,}/u.test(line.replace(/\[[^\]]*\]/g, '')) };
+  });
+  const a = at.map((k) => sheetSide[k]);
+  const b = chartSide;
+  const fits = (x, y) => {
+    if (x.sung && y.played) return 0;
+    if (x.section && y.section && !x.section.startsWith(y.section) && !y.section.startsWith(x.section)) return 0;
+    return sameChord(x.c, y.c);
+  };
+  const t = Array.from({ length: a.length + 1 }, () => new Float64Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
+    const m = fits(a[i], b[j]);
+    t[i][j] = Math.max(t[i + 1][j], t[i][j + 1], m ? m + t[i + 1][j + 1] : 0);
+  }
+  const pairs = [];
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    const m = fits(a[i], b[j]);
+    if (m && t[i][j] === m + t[i + 1][j + 1]) pairs.push([at[i++], j++]);
+    else if (t[i + 1][j] >= t[i][j + 1]) i++; else j++;
+  }
+  if (pairs.length < Math.min(3, at.length) || pairs.length < at.length * 0.6) return null;
+  const write = (from, to) => events.slice(from, to).map((e) => `[${e.name}:${e.beats}]`).join('');
+  // Whole chart lines from event `from` up to (not into) chart line `stop`,
+  // for the parts the sheet does not cover, such as an intro or the rest of the song.
+  const rows = (from, stop = Infinity, start = events[from]?.line ?? Infinity) => {
+    const lines = [];
+    let section = null;
+    for (let li = start; li < Math.min(stop, chart.lines.length); li++) {
+      const l = chart.lines[li];
+      if (l.type === 'section') section = l.text;
+      const own = events.filter((e, i) => i >= from && e.line === li);
+      if (!own.length) continue;
+      if (section !== null) { lines.push('', `{section: ${section}}`); section = null; }
+      lines.push(own.map((e) => `[${e.name}:${e.beats}]`).join(' '));
+    }
+    return lines.join('\n');
+  };
+  const out = pieces.map((p, k) => (k % 2 ? '' : p));
+  const first = pairs[0][1];
+  const lead = events.findIndex((e) => e.line === events[first].line);
+  // A chart chord the sheet leaves out is played after the one before it.
+  pairs.forEach(([k, j], n) => { out[k] = write(n ? j : lead, pairs[n + 1]?.[1] ?? j + 1); });
+  const last = pairs.at(-1)[1];
+  let end = last + 1;
+  while (end < events.length && events[end].line === events[last].line) end++;
+  out[pairs.at(-1)[0]] += write(last + 1, end);
+  const before = lead ? rows(0, events[first].line, 0) : '';
+  const after = end < events.length ? rows(end) : '';
+  const merged = [before, out.join(''), after].filter(Boolean).join('\n\n');
+  return { body: merged.replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), matched: pairs.length, total: at.length };
+}
+
+// ---------- Picking ----------
+
+// One bar of picking in eighth notes. Each slot is B (the bass note of the
+// chord), a string number counted from the thinnest (1), two strings at once
+// such as 1+3, or - for nothing.
+const PICK_DEFAULT = {
+  guitar: { 8: 'B 3 2 1 2 3 2 1', 6: 'B 3 2 1 2 3' },
+  ukulele: { 8: '4 3 2 1 2 3 2 1', 6: '4 3 2 1 2 3' },
+};
+export function parsePick(text, time, inst = 'guitar') {
+  const size = Math.round(beatsInBar(time) * 2);
+  const strings = inst === 'ukulele' ? 4 : 6;
+  const ok = (t) => t === '-' || t === 'B' || t.split('+').every((n) => +n >= 1 && +n <= strings);
+  let slots = (text ?? '').toUpperCase().replace(/\./g, '-').split(/\s+/).filter((t) => t && ok(t));
+  if (!slots.some((t) => t !== '-')) slots = (PICK_DEFAULT[inst][size] ?? PICK_DEFAULT[inst][8]).split(' ');
+  return Array.from({ length: size }, (_, i) => slots[i % slots.length]);
 }

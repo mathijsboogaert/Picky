@@ -110,3 +110,25 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .diagram .dot { fill: currentColor; stroke: none; }
 .diagram text { fill: currentColor; font: 800 12px var(--font-text); text-anchor: end; }
 .diagram .finger { fill: var(--hole); font-size: 9.5px; text-anchor: middle; }
+
+/* Picking: strings as lines, every picked note a dot with its fret */
+.strings .cell { position: relative; min-height: 0; height: calc(var(--n) * 15px + 8px); border-bottom: 0; background: repeating-linear-gradient(to bottom, transparent 0 calc(7px + 4px), var(--edge) calc(7px + 4px) calc(8.5px + 4px), transparent calc(8.5px + 4px) calc(15px + 4px)) 0 0 / 100% 15px no-repeat; background: none; }
+.strings { --n: 6; position: relative; background-image: repeating-linear-gradient(to bottom, transparent 0 11px, var(--line) 11px 12.5px, transparent 12.5px 15px); background-size: 100% calc(var(--n) * 15px); background-repeat: no-repeat; background-position: 0 4px; }
+.strings.s4 { --n: 4; }
+.pluck { position: absolute; inset: 0; }
+.pluck .tile { position: absolute; left: 50%; top: calc(4px + var(--row) * 15px + 12px); translate: -50% -50%; --h: 17px; width: 17px; border-radius: 50%; font-size: 11px; }
+.strings .rest { position: absolute; inset: 0; margin: 0; width: auto; height: auto; }
+.strings .rest::after { display: none; }
+.chord-row { margin-top: 6px; }
+.chord-row .tile { --h: 22px; }
+.pick-slot { font: 800 .9375rem/1 var(--font-text); min-height: 24px; display: grid; place-items: center; }
+
+/* A pasted tab, drawn */
+.tab-drawing { overflow-x: auto; margin: 6px 0 10px; }
+.tab-drawing svg { display: block; max-width: none; overflow: visible; }
+.tab-drawing .string { stroke: var(--edge); stroke-width: 1.2; }
+.tab-drawing .barline { stroke: var(--edge); stroke-width: 1.2; }
+.tab-drawing circle { fill: var(--ink); }
+.tab-drawing text { fill: var(--sheet); font: 800 10px var(--font-text); text-anchor: middle; }
+.tab-drawing .name, .tab-drawing .mark { fill: var(--muted); font-weight: 700; }
+.tab-drawing .name { text-anchor: start; }

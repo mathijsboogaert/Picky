@@ -1,7 +1,7 @@
-// Draws a song: words with chords above them, or strumming in bars.
+// Draws a song: words with chords above them, or strumming or picking in bars.
 import { esc } from './dom.js';
 import { strumsFor, beatsInBar } from '../chordpro.js';
-import { chordTile, strumArrow, countLabel } from './components.js';
+import { chordTile, strumArrow, countLabel, pickDots, pickLabel, tabDrawing } from './components.js';
 
 const directions = (slots) => slots.filter((s) => s !== '-').map((s) => (s === 'D' ? 'down' : 'up')).join(' ');
 
@@ -29,10 +29,12 @@ function wordLine(line, li, eventAt, pattern) {
 
 // Strumming in bars: one bar per row and every eighth note equally wide, so
 // the spacing is the rhythm. Words go under the bar, from where their chord starts.
-function barLine(line, events, li, pattern, time, withCount) {
+function barLine(line, events, li, play, time, withCount) {
+  const { pattern, kind, inst } = play;
   const size = pattern.length;
   const cells = events.flatMap(({ event, i }) => strumsFor(event, pattern, true).slots.map((slot, k) => ({ slot, k, i, name: event.name })));
-  const cell = (c) => `<button type="button" class="cell" data-i="${c.i}" ${c.k ? 'tabindex="-1"' : ''} aria-label="${esc(c.name)} ${c.slot === '-' ? 'rest' : directions([c.slot])}">${strumArrow(c.name, c.slot)}</button>`;
+  const pick = kind === 'pick';
+  const cell = (c) => `<button type="button" class="cell ${pick ? 'pick' : ''}" data-i="${c.i}" ${c.k ? 'tabindex="-1"' : ''} aria-label="${esc(c.name)} ${pick ? pickLabel(c.slot) : c.slot === '-' ? 'rest' : directions([c.slot])}">${pick ? pickDots(c.name, inst, c.slot) : strumArrow(c.name, c.slot)}</button>`;
   // A chord in the middle of a word: the rest of that word stays with its start.
   const texts = events.map(({ event }, n) => (n ? '' : line.parts.filter((p) => !p.chord).map((p) => p.text).join('')) + line.parts[event.part].text);
   for (let n = 1; n < texts.length; n++) {
@@ -41,6 +43,10 @@ function barLine(line, events, li, pattern, time, withCount) {
       texts[n - 1] += piece;
       texts[n] = texts[n].slice(piece.length);
     }
+  }
+  // Several chords on one word: the word goes under the first of them.
+  for (let n = texts.length - 1; n > 0; n--) {
+    if (!texts[n - 1] && texts[n].trim()) { texts[n - 1] = texts[n]; texts[n] = ''; }
   }
   const words = new Map(events.map(({ i }, n) => [i, texts[n]]));
   const rows = [];
@@ -51,14 +57,15 @@ function barLine(line, events, li, pattern, time, withCount) {
       const said = words.get(bar[col].i)?.trim();
       return said ? `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? size) + 1}">${esc(said)}</span>` : '';
     }).join('');
-    rows.push(`<div class="bar-row">${bar.map(cell).join('')}</div>${text && !line.bare ? `<div class="bar-row lyrics">${text}</div>` : ''}`);
+    const names = pick ? `<div class="bar-row chord-row">${starts.map((col, n) => `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? size) + 1}">${chordTile(bar[col].name)}</span>`).join('')}</div>` : '';
+    rows.push(`${names}<div class="bar-row ${pick ? `strings s${inst === 'ukulele' ? 4 : 6}` : ''}">${bar.map(cell).join('')}</div>${text && !line.bare ? `<div class="bar-row lyrics">${text}</div>` : ''}`);
   }
   const count = withCount ? `<div class="bar-row count" aria-hidden="true">${pattern.map((_, k) => `<span>${countLabel(k, time)}</span>`).join('')}</div>` : '';
-  return `<div class="line bars" data-l="${li}" style="--slots:${size}">${count}${rows.join('')}</div>`;
+  return `<div class="line bars ${pick ? 'picking' : ''}" data-l="${li}" style="--slots:${size}">${count}${rows.join('')}</div>`;
 }
 
-// pattern: the strumming pattern, or null to show plain chords.
-export function sheetMusic({ song, events, pattern }) {
+// play: { kind: 'strum' or 'pick', pattern, inst }, or null to show plain chords.
+export function sheetMusic({ song, events, play }) {
   const time = song.meta.time;
   const index = new Map(events.map((event, i) => [`${event.line}.${event.part}`, { event, i }]));
   const eventAt = (li, pi) => index.get(`${li}.${pi}`) ?? null;
@@ -67,7 +74,12 @@ export function sheetMusic({ song, events, pattern }) {
     switch (line.type) {
       case 'section': counted = false; return `<h2>${esc(line.text)}</h2>`;
       case 'note': return `<p class="note">${esc(line.text)}</p>`;
-      case 'tab': return `<pre class="tab">${esc(line.text)}</pre>`;
+      case 'tab': {
+        if (song.lines[li - 1]?.type === 'tab') return '';
+        let end = li;
+        while (song.lines[end + 1]?.type === 'tab') end++;
+        return tabDrawing(song.lines.slice(li, end + 1).map((l) => l.text).filter((t) => t.trim()));
+      }
       case 'gap': return '<div class="gap"></div>';
       case 'rest': {
         const at = eventAt(li, 0);
@@ -75,8 +87,8 @@ export function sheetMusic({ song, events, pattern }) {
       }
       default: {
         const own = line.parts.map((_, pi) => eventAt(li, pi)).filter(Boolean);
-        if (!pattern || !own.length) return wordLine(line, li, eventAt, pattern);
-        const html = barLine(line, own, li, pattern, time, !counted);
+        if (!play || !own.length) return wordLine(line, li, eventAt, null);
+        const html = barLine(line, own, li, play, time, !counted);
         counted = true;
         return html;
       }

@@ -85,3 +85,19 @@ test('words without chords get the chart chords', async () => {
   assert.match(out, /\[G:8\]walking home again\n\[C:8\]now we go/);
   assert.deepEqual(timeline(ps(out)).map((e) => e.beats), timeline(chart).map((e) => e.beats));
 });
+test('a pasted sheet places the chart chords and keeps their timing', async () => {
+  const { keepChartChords, parseSong: ps, timeline, importSheet: imp } = await import('../js/chordpro.js');
+  const chart = ps('[D:2] [Dsus4:1] [D:1]\n[G:4] [C:2] [G/B:2]\n[D:4] [Bb:2] [C:2] [D:8]');
+  const sheet = imp('D          G        C\nred boat on the blue water now\nD            Bb   C        D\nwe go home again, la la la la').body;
+  const r = keepChartChords(sheet, chart);
+  assert.equal(r.matched, 7);
+  const part = keepChartChords(imp('G        C\nred boat on the water').body, ps('{section: Intro}\n[D:4]\n{section: Verse}\n[G:4] [C:4]\n[Bb:4] [F:4]'));
+  assert.equal(part.body, '{section: Intro}\n[D:4]\n\n[G:4]red boat [C:4]on the water\n\n[Bb:4] [F:4]');
+  assert.match(r.body, /\[D:2\]\[Dsus4:1\]\[D:1\]red boat/);
+  assert.match(r.body, /on\[G:4\] the blue\[C:2\]\[G\/B:2\] water/);
+  assert.deepEqual(timeline(ps(r.body)).map((e) => [e.name, e.beats]), timeline(chart).map((e) => [e.name, e.beats]));
+  assert.equal(keepChartChords('[Am]la [E]la [F]la', chart), null);
+  const intro = ps('{section: Intro}\n[D:4]\n[D:4]\n{section: Verse 1}\n[D:4] [G:4]\n{section: Verse 2}\n[D:4] [G:4]');
+  assert.match(keepChartChords(imp('D        G\nred boat on the water').body, intro).body, /^\{section: Intro\}\n\[D:4\]\n\[D:4\]\n\n\[D:4\]red/);
+  assert.match(keepChartChords(imp('[Verse 2]\nD        G\nred boat on the water').body, intro).body, /\{section: Verse 1\}\n\[D:4\] \[G:4\]\n\n\{section: Verse 2\}\n\[D:4\]red/);
+});

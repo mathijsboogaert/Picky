@@ -2,7 +2,7 @@
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore } from '../store.js';
 import { findSong, load } from '../songs.js';
-import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords } from '../chordpro.js';
+import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords, keepChartChords } from '../chordpro.js';
 import { isShared, unwrap } from '../share.js';
 import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
 
@@ -13,6 +13,8 @@ export function addScreen(id) {
   const m = old?.meta ?? {};
   let inst = m.instrument ?? (store.lib.inst === 'all' ? 'guitar' : store.lib.inst);
   let capoChosen = !!old;
+  let whose = 'picky';
+  let fitted = null;
 
   app.innerHTML = `${topBar(old ? 'Edit song' : 'Add song', old ? { back: `#song/${id}`, label: 'Back to the song' } : {})}
   <main class="scroll"><form class="form" novalidate>
@@ -20,6 +22,7 @@ export function addScreen(id) {
     ${button('Paste chord sheet', { id: 'paste' })}
     <label>Chords and words<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old ? stripHead(old.source) : '')}</textarea></label>
     <p class="small" id="found" role="status"></p>
+    ${old ? `<div id="whose" hidden><p class="small">Whose chords?</p>${segmented('whose', [['picky', 'Keep Picky\'s chords'], ['sheet', 'Use the pasted ones']], 'picky', 'Whose chords')}</div>` : ''}
     ${field('Title', 'title', m.title)}${field('Artist', 'artist', m.artist)}
     ${segmented('inst', [...GUITAR_UKULELE, ['both', 'Both']], inst, 'Instrument')}
     <div class="pair">${field('Beats per minute', 'tempo', m.tempo, { inputmode: 'numeric', placeholder: 90 })}<label>Capo${select(Array.from({ length: 10 }, (_, i) => [i, i || 'None']), +m.capo || 0, { id: 'capo', cls: 'field' })}</label></div>
@@ -39,6 +42,11 @@ export function addScreen(id) {
       : text.value.trim() ? 'No chords found yet.' : 'Chords above the words, or in [G] brackets.';
     if (meta.capo && !capoChosen) $('#capo').value = clamp(+meta.capo || 0, 0, 9);
     for (const k of ['title', 'artist', 'tempo']) if (meta[k] && !$(`#${k}`).value) $(`#${k}`).value = meta[k];
+    if (old) {
+      fitted = names.length ? keepChartChords(body, old.song) : null;
+      $('#whose').hidden = !names.length;
+      if (names.length) $('#found').textContent = fitted ? `${fitted.matched} of your ${fitted.total} chords match Picky's version. Its chords and timing go where your sheet puts them.` : 'This sheet is too different from Picky\'s version, so its own chords will be used.';
+    }
     if (['guitar', 'ukulele', 'both'].includes(meta.instrument) && !old) { inst = meta.instrument; pressOne($(`[data-inst="${inst}"]`), $$('[data-inst]', form)); }
     return { meta, body, names };
   }
@@ -57,6 +65,7 @@ export function addScreen(id) {
   text.addEventListener('input', check);
   $('#capo').addEventListener('change', () => { capoChosen = true; });
   onTap(form, {
+    '[data-whose]': (b) => { whose = b.dataset.whose; pressOne(b, $$('[data-whose]', form)); },
     '[data-inst]': (b) => { inst = b.dataset.inst; pressOne(b, $$('[data-inst]', form)); },
     '#paste': async () => {
       try {
@@ -101,9 +110,9 @@ export function addScreen(id) {
     if (!names.length) { fail('No chords found. Put chords above the words, or in [G] brackets.', text); return; }
     if (!title) { fail('Add a title.', $('#title')); return; }
     const saved = keep(toChordPro({
-      title, artist: $('#artist').value.trim(), instrument: inst, capo: +$('#capo').value || '', tempo: $('#tempo').value.trim(),
-      key: meta.key ?? m.key, time: meta.time ?? m.time, strum: meta.strum ?? m.strum, level: m.level,
-      body: old ? copyTiming(body, old.song) : body,
+      title, artist: $('#artist').value.trim(), instrument: inst, capo: whose === 'picky' && fitted ? m.capo : +$('#capo').value || '', tempo: $('#tempo').value.trim(),
+      key: whose === 'picky' && fitted ? m.key : meta.key ?? m.key, time: meta.time ?? m.time, strum: meta.strum ?? m.strum, level: m.level,
+      body: !old ? body : whose === 'picky' && fitted ? fitted.body : copyTiming(body, old.song),
     }), title);
     if (!saved) { fail('Phone full. Song not saved.'); return; }
     navigator.storage?.persist?.().catch(() => {});

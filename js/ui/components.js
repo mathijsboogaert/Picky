@@ -105,4 +105,37 @@ export function chordDiagram(name, inst) {
   const words = shape.frets.map((f) => (f === null ? 'muted' : f || 'open')).join(', ');
   return `<svg class="diagram" viewBox="${base > 1 ? '-4 0 82 86' : '2 0 76 86'}" role="img" aria-label="${esc(name)} shape: ${words}"><g>${grid}</g>${nut}${barre}${shape.frets.map(string).join('')}</svg>`;
 }
+// One picked note: a dot on its string with the fret inside, in the chord's colour.
+// strings: how many, top row is the thinnest. Returns the dots for one eighth note.
+export function pickDots(name, inst, slot) {
+  if (slot === '-') return '<i class="rest"></i>';
+  const shape = M.chordShape(name, inst);
+  const n = inst === 'ukulele' ? 4 : 6;
+  const k = M.chordLook(name);
+  const frets = shape?.frets ?? [];
+  const bass = frets.findIndex((f) => f !== null);
+  const wanted = slot === 'B' ? [n - bass] : slot.split('+').map(Number);
+  const dots = wanted.map((s) => ({ s, f: frets[n - s] })).filter(({ f }) => f !== null && f !== undefined);
+  return `<i class="pluck">${dots.map(({ s, f }) => `<b class="tile root-${k.pc} ${k.shade}" style="--row:${s - 1}">${f}</b>`).join('')}</i>`;
+}
+export const pickLabel = (slot) => (slot === '-' ? 'rest' : slot === 'B' ? 'bass note' : `string ${slot.replace('+', ' and ')}`);
+
+// A pasted tab, drawn: strings as lines and every fret number in a dot.
+export function tabDrawing(lines) {
+  const rows = lines.map((l) => /^\s*([A-Ga-g][#b]?)?\s*[|:]?(.*)$/.exec(l)).map((m) => ({ name: m[1] ?? '', body: m[2] }));
+  const width = Math.max(...rows.map((r) => r.body.length));
+  const x = (c) => 28 + c * 8.5;
+  const y = (r) => 12 + r * 18;
+  let g = rows.map((r, i) => `<text class="name" x="4" y="${y(i) + 4}">${esc(r.name)}</text><path class="string" d="M24 ${y(i)}H${x(width)}"/>`).join('');
+  rows.forEach((r, i) => {
+    for (const m of r.body.matchAll(/\d+|[hpbr/\\~x]|\|/g)) {
+      const c = m.index + m[0].length / 2;
+      if (m[0] === '|') { if (i === 0) g += `<path class="barline" d="M${x(c)} ${y(0)}V${y(rows.length - 1)}"/>`; }
+      else if (/\d/.test(m[0])) g += `<circle cx="${x(c)}" cy="${y(i)}" r="${m[0].length > 1 ? 8.5 : 7.5}"/><text x="${x(c)}" y="${y(i) + 4}">${m[0]}</text>`;
+      else g += `<text class="mark" x="${x(c)}" y="${y(i) - 4}">${esc(m[0])}</text>`;
+    }
+  });
+  return `<div class="tab-drawing"><svg viewBox="0 0 ${x(width) + 6} ${y(rows.length - 1) + 12}" style="width:${x(width) + 6}px" role="img" aria-label="Tab">${g}</svg></div>`;
+}
+
 export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;

@@ -18,6 +18,8 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 {tempo: 92}              quarter notes per minute, sets the auto-scroll pace
 {time: 4/4}              4/4, 3/4 or 6/8
 {strum: D - D U D - D U} one bar in eighth notes: down, up or - for nothing
+{pick: B 3 2 1 2 3 2 1}  one bar of picking: B bass note, 1 thinnest string, 1+2 together, - nothing
+{view: pick}             opens in chords, strum or pick
 
 {section: Verse 1}
 [G]Words with the [C]chord before the syllable
