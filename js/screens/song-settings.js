@@ -1,7 +1,8 @@
 // The settings panel of one song.
 import { $, onTap } from '../ui/dom.js';
 import { store, save, prefs } from '../store.js';
-import { isShipped, soundsLike } from '../songs.js';
+import { isShipped, soundsLike, findSong } from '../songs.js';
+import { shareSong } from '../share.js';
 import { transposeChord, easiestCapo } from '../music.js';
 import { button, toggle, select, segmented, stepper, settingRow, sheet, plainArrow, countLabel, GUITAR_UKULELE } from '../ui/components.js';
 
@@ -39,6 +40,7 @@ export function songSettings({ id, view, pattern, redraw }) {
       v.inst === 'guitar' ? settingRow('Make it easier', best === v.capo ? 'Already the easiest' : `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier', disabled: best === v.capo })) : '',
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
       settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` })),
+      settingRow('Share with a friend', '<span id="share-note">Sends the song with your words, strumming and timing</span>', button('Share', { id: 'share' })),
       v.mine ? settingRow(isShipped(id) ? 'Your version' : 'This song', '', button('Delete', { style: 'danger', id: 'delete' })) : '',
     ].join(''));
 
@@ -52,6 +54,7 @@ export function songSettings({ id, view, pattern, redraw }) {
         if (b.dataset.step === 'size') store.size += d;
         else p[b.dataset.step] = v[b.dataset.step] + d;
       }, `[data-step="${b.dataset.step}"][data-d="${b.dataset.d}"]`),
+      '#share': async () => { $('#share-note').textContent = await shareSong(findSong(id).source, v.meta.title); },
       '#original': () => apply(() => { delete p.steps; delete p.capo; }),
       '#easier': () => apply(() => { p.steps = v.steps + v.capo - best; p.capo = best; }),
       '#delete': (b) => {

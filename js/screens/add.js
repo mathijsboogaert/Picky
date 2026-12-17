@@ -3,6 +3,7 @@ import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore } from '../store.js';
 import { findSong, load } from '../songs.js';
 import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead } from '../chordpro.js';
+import { isShared, unwrap } from '../share.js';
 import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -31,12 +32,14 @@ export function addScreen(id) {
 
   // Reads the box, says what it found, and fills in what it can.
   function check() {
+    if (isShared(text.value)) text.value = unwrap(text.value);
     const { meta, body } = importSheet(text.value);
     const names = [...new Set(chordNames(parseSong(body)))];
     $('#found').textContent = names.length ? `Found ${plural(names.length, 'chord')}: ${names.slice(0, 9).join(' ')}${names.length > 9 ? ' and more' : ''}`
       : text.value.trim() ? 'No chords found yet.' : 'Chords above the words, or in [G] brackets.';
     if (meta.capo && !capoChosen) $('#capo').value = clamp(+meta.capo || 0, 0, 9);
     for (const k of ['title', 'artist', 'tempo']) if (meta[k] && !$(`#${k}`).value) $(`#${k}`).value = meta[k];
+    if (['guitar', 'ukulele', 'both'].includes(meta.instrument) && !old) { inst = meta.instrument; pressOne($(`[data-inst="${inst}"]`), $$('[data-inst]', form)); }
     return { meta, body, names };
   }
   check();
