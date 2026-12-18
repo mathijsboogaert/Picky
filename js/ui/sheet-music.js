@@ -49,8 +49,8 @@ function barLine(line, events, li, play, time, withCount) {
     if (!texts[n - 1] && texts[n].trim()) { texts[n - 1] = texts[n]; texts[n] = ''; }
   }
   const words = new Map(events.map(({ i }, n) => [i, texts[n]]));
-  // Picking fits two bars on a row, so more notes are in view.
-  const width = pick ? size * 2 : size;
+  // Two bars on a row, so more of the song is in view.
+  const width = size * 2;
   const rows = [];
   for (let k = 0; k < cells.length; k += width) {
     const bar = cells.slice(k, k + width);

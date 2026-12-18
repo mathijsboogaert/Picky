@@ -4,7 +4,7 @@ import { store, save, toggleFavourite } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { waveHeader } from '../ui/art.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
-import { button, iconButton, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
+import { button, iconButton, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
 
 const FILTERS = {
   barre: ['No barre chords', (v) => !v.level.barres.length],
@@ -19,14 +19,13 @@ const SORTS = {
   title: ['Title', byTitle],
   artist: ['Artist', (a, b) => (a.meta.artist ?? '').localeCompare(b.meta.artist ?? '') || byTitle(a, b)],
 };
-const PLAYED_ON = { guitar: 'Guitar', ukulele: 'Ukulele', both: 'Guitar and ukulele' };
 
 let query = ''; // kept while the app is open
 const inst = () => (store.lib.inst === 'ukulele' ? 'ukulele' : 'guitar');
 let scrolled = 0;
 
 const row = (v) => `<li><a href="#song/${esc(v.id)}">${coverHidden(v.id) ? '' : `<span class="art" data-cover="${esc(v.id)}">${coverArt(coverOf(v.id))}</span>`}<div class="row-text"><h2>${esc(v.meta.title)}</h2><p class="small">${esc(v.meta.artist)}</p>
-  <div class="meta">${levelTag(v.level.level)}${capoTag(v.capo)}<span class="small">${PLAYED_ON[v.meta.instrument] ?? 'Guitar'}</span></div></div></a>${favouriteButton(v.id, v.fav, v.meta.title)}</li>`;
+  <div class="meta">${levelTag(v.level.level)}${capoTag(v.capo)}${v.meta.instrument === 'both' ? '<span class="small">Guitar and ukulele</span>' : ''}</div></div></a>${favouriteButton(v.id, v.fav, v.meta.title)}</li>`;
 
 // The less used filters sit behind one button that counts how many are on.
 function moreButton() {
@@ -47,7 +46,7 @@ function matches(v) {
 function nothing(all) {
   const clear = button('Clear filters', { id: 'clear' });
   if (store.lib.fav && !all.some((v) => v.fav)) return emptyState('No favourites yet', 'Tap the heart on a song.', clear, 'favourites');
-  if (store.lib.known && !store.known.guitar.length && !store.known.ukulele.length) return emptyState('No chords learned yet', 'Mark the chords you can play in Chords, at the top.', clear, 'chords');
+  if (store.lib.known && !store.known.guitar.length && !store.known.ukulele.length) return emptyState('No chords learned yet', 'Mark the chords you can play under Chords, at the bottom.', clear, 'chords');
   return emptyState('No songs match', 'Try fewer filters.', clear, 'nothing');
 }
 
@@ -73,14 +72,14 @@ export function songsScreen() {
   const L = store.lib;
   const change = (key, value) => { L[key] = value; save(); drawRows(); };
   app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
-    <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${button('Chords', { href: '#chords' })}${button('Tuner', { style: 'main', href: '#tuner' })}${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
+    <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
     <div class="lib-tools">
       <div class="lib-row">${segmented('inst', GUITAR_UKULELE, inst(), 'Instrument')}${levelPicker(L.level ?? 0)}</div>
       <div class="lib-row"><input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off">${moreButton()}</div>
       <div class="chips" id="more" ${L.more ? '' : 'hidden'}>${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}</div>
     </div>
     <div class="list-head"><span id="count" class="small" role="status"></span>${select(Object.entries(SORTS).map(([k, [t]]) => [k, t]), L.sort, { id: 'sort', cls: 'sort', 'aria-label': 'Sort by' })}</div>
-    <ul class="rows" id="rows"></ul><div id="none"></div></main>`;
+    <ul class="rows" id="rows"></ul><div id="none"></div></main>${tabBar('songs')}`;
   drawRows();
   const lib = $('#lib');
   lib.scrollTop = scrolled;

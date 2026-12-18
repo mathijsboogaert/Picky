@@ -3,14 +3,14 @@ import { $, $$, app, esc, onTap } from '../ui/dom.js';
 import { store, save } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { parseChord } from '../music.js';
-import { topBar, segmented, pressOne, chordCard, emptyState, GUITAR_UKULELE } from '../ui/components.js';
+import { topBar, segmented, pressOne, chordCard, emptyState, tabBar, GUITAR_UKULELE } from '../ui/components.js';
 import { chordPanel } from '../ui/chord-panel.js';
 
 const order = (a, b) => (parseChord(a)?.root ?? 0) - (parseChord(b)?.root ?? 0) || a.localeCompare(b);
 
 export function chordsScreen() {
   let inst = store.lib.inst === 'ukulele' ? 'ukulele' : 'guitar';
-  app.innerHTML = `<div class="screen">${topBar('My chords')}<main class="scroll paper" id="mine" tabindex="-1"></main></div>`;
+  app.innerHTML = `<div class="screen">${topBar('My chords', { back: null })}<main class="scroll paper" id="mine" tabindex="-1"></main>${tabBar('chords')}</div>`;
   const main = $('#mine');
 
   function draw() {

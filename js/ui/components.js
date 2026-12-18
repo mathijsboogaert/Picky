@@ -10,6 +10,9 @@ const ICONS = {
   next: '<path d="m9 4 8 8-8 8"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   heart: '<path d="M12 20S3.5 14.8 3.5 8.9A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.4C20.5 14.8 12 20 12 20Z"/>',
+  songs: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  chords: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 8h14M5 13h14M10 3v18M14 3v18"/><circle cx="10" cy="10.5" r="1.6" fill="currentColor"/><circle cx="14" cy="15.5" r="1.6" fill="currentColor"/>',
+  tuner: '<path d="M4 16a8 8 0 0 1 16 0"/><path d="m12 16 4-6"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/>',
   settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
 };
 const attrs = (o) => Object.entries(o).filter(([, v]) => v !== false && v !== undefined && v !== null).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(' ');
@@ -41,8 +44,11 @@ export const capoTag = (n) => (n ? `<span class="capo"><svg viewBox="0 0 16 16" 
 
 // ---------- Layout ----------
 
-export const topBar = (title, { back = '#songs', label = 'Back to songs', after = '' } = {}) => `<header class="bar">${iconButton('back', label, { href: back })}<h1 tabindex="-1" class="${title.length > 22 ? 'long' : ''}">${esc(title)}</h1>${after}</header>`;
+export const topBar = (title, { back = '#songs', label = 'Back to songs', after = '' } = {}) => `<header class="bar ${back ? '' : 'home'}">${back ? iconButton('back', label, { href: back }) : ''}<h1 tabindex="-1" class="${title.length > 22 ? 'long' : ''}">${esc(title)}</h1>${after}</header>`;
 // title, hint and control are HTML
+// The bar at the bottom of the main screens: songs, chords and tuner.
+const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
+export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${text}</a>`).join('')}</nav>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
 export const emptyState = (title, text, action = '', drawing = '') => `<div class="empty">${illustration(drawing)}<h2>${title}</h2><p>${text}</p>${action}</div>`;

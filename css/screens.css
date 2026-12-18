@@ -52,7 +52,7 @@
 .reel .tile { --h: 22px; }
 .reel .diagram { width: 44px; }
 .reel .diagram { --hole: var(--page); }
-#choose { width: 66px; flex: none; border-left: 2px solid var(--line); font: 700 .9375rem/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; }
+#choose { width: auto; min-width: 66px; padding: 0 10px; flex: none; border-left: 2px solid var(--line); font: 700 .9375rem/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; }
 #choose small { display: inline-block; white-space: nowrap; font: var(--t-small); color: var(--muted); }
 .strip.none .reel, .playing .strip.none { display: none; }
 .strip.down .known { display: none; }
@@ -61,10 +61,10 @@
 /* Song: the music. Plain paper, nothing behind it */
 .paper { background: var(--sheet); border-top: 2px solid var(--ink); }
 .song { padding: 14px var(--gutter) 70px; }
-.song h2 { font: 700 .875rem/1.3 var(--font-text); color: var(--muted); margin: 22px 0 6px; }
+.song h2 { font: 700 .875rem/1.3 var(--font-text); color: var(--muted); margin: 18px 0 6px; }
 .song .note { font: var(--t-small); color: var(--muted); margin: 10px 0; }
 .song .tab { font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; margin: 0; }
-.song .gap { height: 12px; }
+.song .gap { height: 4px; }
 .line { font: 450 var(--lyric)/1.3 var(--font-text); padding: 5px 8px; margin: 0 -8px; border-radius: var(--r-chip); }
 .word { display: inline-block; white-space: nowrap; max-width: 100%; }
 .syllable { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: bottom; max-width: 100%; }
@@ -80,13 +80,17 @@
 .word:has(.strums) { white-space: normal; }
 
 .bar-row { display: grid; grid-template-columns: repeat(var(--slots), minmax(0, 1fr)); max-width: calc(var(--slots) * 42px); }
-.picking .bar-row { max-width: calc(var(--slots) * 26px); }
+.bars .bar-row { max-width: calc(var(--slots) * 28px); }
 .picking .count span { font-size: .75rem; }
 .lyrics { margin: -2px 0 8px; font: 450 calc(var(--lyric) * .85)/1.25 var(--font-text); }
 .lyrics span { padding-right: 6px; overflow-wrap: anywhere; }
 .count span { text-align: center; font: 600 .9375rem/1.3 var(--font-text); color: var(--muted); }
 .cell { display: grid; place-items: center; border-bottom: 5px solid transparent; }
-.cell .tile.strum { width: min(37px, 100% - 3px); }
+.cell .tile.strum { width: min(26px, 100% - 2px); height: 24px; margin: 7px 0; }
+.cell .strum b, .cell .strum.down b, .cell .strum.up b { font-size: 14px; top: 3px; }
+.cell .strum small { top: 15px; font-size: 8px; }
+.cell .strum::after { height: 8px; }
+.bars .count span { font-size: .75rem; }
 .cell .rest { width: 100%; }
 .wait { min-height: 48px; padding: 0 16px; border: 2px solid var(--edge); border-radius: var(--r-chip); font: var(--t-ui); }
 
@@ -199,3 +203,11 @@
   .reading { min-height: 0; padding-block: 6px; }
   .reading b { font-size: 3rem; }
 }
+
+/* The bar at the bottom of the main screens */
+.tabs { flex: none; display: flex; border-top: 2px solid var(--line); background: var(--page); padding-bottom: env(safe-area-inset-bottom); }
+.tabs a { flex: 1; display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; font: 600 .75rem/1.2 var(--font-text); color: var(--muted); text-decoration: none; }
+.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabs [aria-current=page] { color: var(--ink); }
+.tabs [aria-current=page] svg { stroke-width: 2.6; }
+.bar.home h1 { padding-left: var(--gutter); }
