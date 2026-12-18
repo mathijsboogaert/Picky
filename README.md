@@ -11,7 +11,7 @@ A guitar and ukulele songbook that listens and follows along.
 
 **On your phone:** open the site, then add it to your home screen.
 
-**Songs** are text files in `songs/`. See `CLAUDE.md` for the format.
+**Songs** are text files in `songs/`.
 
 Run it locally: `python3 -m http.server` and open `localhost:8000`. The microphone needs `localhost` or `https`.
 
