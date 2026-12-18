@@ -29,7 +29,13 @@ export function songScreen(id) {
   const pattern = () => parseStrum(p.strum ?? v.meta.strum, v.meta.time);
   // A picking pattern is written for the song's own instrument.
   const ownPick = (text) => (v.inst === (v.meta.instrument === 'ukulele' ? 'ukulele' : v.inst) ? text : null);
-  const picking = () => parsePick(p.pick?.[v.inst] ?? ownPick(v.meta.pick), v.meta.time, v.inst);
+  // A strummed song has no picking of its own: show the strum as whole chords,
+  // a down stroke on every string of the chord, an up stroke on the top three.
+  const strumAsChords = () => {
+    const all = v.inst === 'ukulele' ? '1+2+3+4' : '1+2+3+4+5+6';
+    return pattern().map((s) => (s === 'D' ? all : s === 'U' ? '1+2+3' : '-')).join(' ');
+  };
+  const picking = () => parsePick(p.pick?.[v.inst] ?? ownPick(v.meta.pick) ?? strumAsChords(), v.meta.time, v.inst);
   // How the music is shown: chords above words, strumming or picking in bars,
   // or mixed: each part as the song says.
   const mixed = () => mixes(v.song);

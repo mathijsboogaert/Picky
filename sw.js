@@ -1,6 +1,6 @@
 // Network first, so a new song or fix shows up on the next open.
 // Falls back to the saved copy when offline or when the network is slow.
-const CACHE = 'picky-v15';
+const CACHE = 'picky-v16';
 const COVERS = 'picky-covers'; // album covers from Apple, kept for offline use
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'songs/index.json',
