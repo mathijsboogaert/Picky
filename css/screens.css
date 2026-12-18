@@ -46,8 +46,8 @@
 .reel .tile { --h: 22px; }
 .reel .diagram { width: 44px; }
 .reel .diagram { --hole: var(--page); }
-#choose { width: auto; min-width: 66px; padding: 0 10px; flex: none; border-left: 2px solid var(--line); font: 700 .9375rem/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; }
-#choose small { display: inline-block; white-space: nowrap; font: var(--t-small); color: var(--muted); }
+#choose { width: auto; min-width: 0; padding: 0 10px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-left: 2px solid var(--line); font: 700 .8125rem/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; }
+#choose small { display: block; white-space: nowrap; font-size: .6875rem; font-weight: 500; color: var(--muted); text-decoration: none; }
 .strip.none .reel, .playing .strip.none { display: none; }
 .strip.down .known { display: none; }
 .strip.none #choose { flex: 1; min-height: 44px; border: 0; }
@@ -105,6 +105,9 @@
 .wave-dock { width: 100%; height: 34px; pointer-events: none; margin-bottom: -1px; }
 .dock-body { display: flex; gap: 10px; background: var(--board); padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom)); }
 .dock .btn { flex: 1; min-height: 48px; padding: 0 10px; font-size: 1rem; border-color: var(--inlay); }
+/* The print colour only on light ground: on the main button, not on the outlined one. */
+.dock .btn:not(.main) .print { display: none; }
+.dock .btn.main .print { display: inline; }
 .dock .btn.main { flex: 1.4; background: var(--inlay); color: #17130F; }
 .dock .notice { color: var(--ink); }
 .play { padding: 4px var(--gutter) calc(14px + env(safe-area-inset-bottom)); min-height: 0; }
