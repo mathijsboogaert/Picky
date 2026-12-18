@@ -22,7 +22,7 @@
   },
   {
    "id": "la-vie-en-rose",
-   "source": "{title: La Vie en Rose}\n{artist: Louis Armstrong}\n{apple: https://music.apple.com/us/song/529370829}\n{cover: https://is1-ssl.mzstatic.com/image/thumb/Music/v4/90/ac/f0/90acf0cf-0661-827c-ff03-99fe40330e58/0600753201688_cover.jpg/600x600bb.jpg}\n{instrument: ukulele}\n{key: G}\n{tempo: 84}\n{time: 4/4}\n{strum: D - D U - U D -}\n{view: strum}\n\n{comment: Swing it: every beat is split in three. Draft timing.}\n\n{section: Intro}\n[G:4] [Bm:4]\n[Em:4] [C:2] [D:1] [D7:1]\n\n{section: Verse 1}\n[G:4] [Bm:4]\n[Em:8]\n[C:4] [D:4]\n[D:4] [D7:4]\n[D:8]\n[G:4] [D:4]\n\n{section: Verse 2}\n[G:4] [Bm:4]\n[Em:8]\n[C:8]\n[C:4] [G:4]\n[C:4] [D:4]\n[G:4] [Bm:4]\n[Em:8]\n[C:2] [D:2] [G:4]\n"
+   "source": "{title: La Vie en Rose}\n{artist: Louis Armstrong}\n{apple: https://music.apple.com/us/album/1443898502?i=1443899088}\n{cover: https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a5/7b/c4/a57bc43e-f28e-3061-c3af-dbef09b193ed/06UMGIM72672.rgb.jpg/600x600bb.jpg}\n{instrument: ukulele}\n{key: G}\n{tempo: 84}\n{time: 4/4}\n{strum: D - D U - U D -}\n{view: strum}\n\n{comment: Swing it: every beat is split in three. Draft timing.}\n\n{section: Intro}\n[G:4] [Bm:4]\n[Em:4] [C:2] [D:1] [D7:1]\n\n{section: Verse 1}\n[G:4] [Bm:4]\n[Em:8]\n[C:4] [D:4]\n[D:4] [D7:4]\n[D:8]\n[G:4] [D:4]\n\n{section: Verse 2}\n[G:4] [Bm:4]\n[Em:8]\n[C:8]\n[C:4] [G:4]\n[C:4] [D:4]\n[G:4] [Bm:4]\n[Em:8]\n[C:2] [D:2] [G:4]\n"
   },
   {
    "id": "lava",
