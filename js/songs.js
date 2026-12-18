@@ -1,7 +1,7 @@
 import { setFixedCovers } from './covers.js';
 // The song collection: files from songs/ plus songs pasted on this phone.
 import * as M from './music.js';
-import { parseSong, chordNames, timeline } from './chordpro.js';
+import { parseSong, chordNames, timeline, beatsInBar } from './chordpro.js';
 import { store, prefs } from './store.js';
 
 let shipped = [];
@@ -28,7 +28,20 @@ export function load(entry) {
     const events = timeline(song).filter((e) => !e.rest);
     const lines = new Set(events.map((e) => e.line)).size;
     const changes = new Set(events.map((e) => e.group)).size;
-    p = { song, meta: song.meta, names: chordNames(song), perLine: lines ? changes / lines : 0 };
+    const beats = beatsInBar(song.meta.time);
+    const bars = events.reduce((sum, e) => sum + (e.beats ?? beats), 0) / beats;
+    const styles = song.lines.filter((l) => l.type === 'style');
+    const play = {
+      changesPerBar: bars ? changes / bars : 1,
+      tempo: parseFloat(song.meta.tempo) || 90,
+      beats,
+      // Picking, as the song is really played: opens in Pick, or picks some parts.
+      picking: song.meta.view === 'pick' || styles.some((l) => l.key === 'view' && l.value === 'pick'),
+      // Single-note or power chord riffs.
+      riffs: chordNames(song).some((n) => /^[A-G][#b]?5$/.test(n)),
+      meter: !!song.meta.meter,
+    };
+    p = { song, meta: song.meta, names: chordNames(song), play };
     cache.set(entry.source, p);
   }
   return { ...entry, ...p };
@@ -50,7 +63,7 @@ export function view(entry) {
   const flats = M.prefersFlats(steps ? M.transposeChord(key, steps, true) : key);
   const show = (name) => M.transposeChord(name, steps, flats);
   const names = s.names.map(show);
-  const level = M.difficulty(names, { instrument: inst, perLine: s.perLine });
+  const level = M.difficulty(names, { instrument: inst, ...s.play });
   const set = parseInt(s.meta.level, 10);
   if (set >= 1 && set <= 5 && !steps && inst === usual) level.level = set;
   return { ...s, inst, capo, baseCapo, steps, show, names, unique: [...new Set(names)], level, fav: !!p.fav, played: p.played ?? 0 };

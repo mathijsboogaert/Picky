@@ -278,7 +278,7 @@ function findShape(text, instrument) {
 
 const AWKWARD = {
   guitar: new Set(['B7', 'C7', 'G7', 'Fmaj7']),
-  ukulele: new Set(['G', 'G7', 'Dm', 'D', 'Em', 'Gm']),
+  ukulele: new Set(['D', 'Em', 'Gm']),
 };
 const HARD_UKE = new Set(['Bb', 'A#', 'Bm', 'E', 'Eb', 'D#']);
 
@@ -288,29 +288,47 @@ export function shapeLevel(name, instrument) {
   const plain = pcToNote(c.root, c.flat) + c.quality;
   const shape = chordShape(name, instrument);
   if (instrument === 'ukulele' && HARD_UKE.has(plain)) return 2;
-  // A short barre over two strings is awkward; three or more is a real barre.
-  if (shape?.barre) return shape.barre.to - shape.barre.from >= (instrument === 'ukulele' ? 2 : 3) ? 2 : 1;
+  // On guitar a barre over four strings or more is a real barre, a shorter one is awkward.
+  // On ukulele a little barre (D7, A7 up the neck) is a common shape: awkward, not hard.
+  if (shape?.barre) return instrument === 'guitar' && shape.barre.to - shape.barre.from >= 3 ? 2 : 1;
   if (AWKWARD[instrument].has(plain) || (c.bass !== null && instrument === 'guitar')) return 1;
   const held = shape ? shape.frets.filter((f) => f).length : 4;
   const highest = shape ? Math.max(0, ...shape.frets.map((f) => f ?? 0)) : 9;
   return held > 3 || highest > 4 ? 1 : 0;
 }
 
-export function difficulty(names, { instrument = 'guitar', perLine = 2 } = {}) {
+// How hard a song is, 1 to 5, from four things a teacher looks at:
+// the hardest shape (barres weigh most), how many chords, how fast they change,
+// and technique (picking, riffs, odd bars).
+//   play: { changesPerBar, tempo, beats, picking, riffs, meter }
+export function difficulty(names, { instrument = 'guitar', changesPerBar = 1, tempo = 90, beats = 4, picking = false, riffs = false, meter = false } = {}) {
   const list = names.filter((n) => parseChord(n));
-  if (!list.length) return { level: 1, reason: 'No chords yet', barres: [] };
+  if (!list.length) return { level: 1, reason: 'No chords yet', barres: [], points: {} };
   const distinct = [...new Set(list)];
   const barres = distinct.filter((n) => shapeLevel(n, instrument) === 2);
   const share = list.filter((n) => barres.includes(n)).length / list.length;
-  const hardest = barres.length ? (share > 0.25 ? 3 : 2) : Math.max(...distinct.map((n) => shapeLevel(n, instrument)));
-  const count = distinct.length > 5 ? 2 : distinct.length > 3 ? 1 : 0;
-  const rate = perLine >= 3.5 ? 2 : perLine >= 1.75 ? 1 : 0;
-  const total = hardest + count + rate;
-  let level = total <= 1 ? 1 : total === 2 ? 2 : total <= 4 ? 3 : total === 5 ? 4 : 5;
+  const awkward = distinct.filter((n) => shapeLevel(n, instrument) === 1);
+  const points = {
+    shape: barres.length ? (share > 0.25 ? 3 : 2) : awkward.length > 2 ? 1 : 0,
+    chords: distinct.length <= 3 ? 0 : distinct.length <= 5 ? 1 : distinct.length <= 8 ? 2 : 3,
+    // Chord changes per second at the song's tempo.
+    speed: (() => { const perSecond = (changesPerBar * tempo) / beats / 60; return perSecond >= 1.2 ? 2 : perSecond >= 0.6 ? 1 : 0; })(),
+    technique: (picking ? 1 : 0) + (riffs ? 1 : 0) + (meter ? 1 : 0),
+  };
+  const total = points.shape + points.chords + points.speed + points.technique;
+  let level = total <= 1 ? 1 : total <= 3 ? 2 : total <= 5 ? 3 : total <= 7 ? 4 : 5;
+  // A real barre is the big hurdle for a beginner: never below Medium.
   if (barres.length) level = Math.max(3, level);
-  const n = distinct.length;
-  const reason = barres.length ? `has ${barres.slice(0, 2).join(' and ')} barre` : rate === 2 ? 'quick changes' : `${n} open chord${n === 1 ? '' : 's'}`;
-  return { level, reason, barres };
+  const why = [
+    barres.length && `${barres.slice(0, 2).join(' and ')} barre`,
+    points.chords >= 2 && `${distinct.length} chords`,
+    points.speed === 2 && 'quick changes',
+    picking && 'picking',
+    riffs && 'riffs',
+    meter && 'changing bars',
+  ].filter(Boolean);
+  const reason = why.length ? why.slice(0, 2).join(', ') : `${distinct.length} open chord${distinct.length === 1 ? '' : 's'}`;
+  return { level, reason, barres, points };
 }
 
 // Same sounding key, friendlier shapes: capo 0 to 5 with the fewest barres.

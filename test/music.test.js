@@ -49,9 +49,12 @@ test('pasted sheet', () => {
   assert.equal(song.lines.at(-1).parts[0].text, 'A day in the sun');
 });
 test('difficulty follows the rubric', () => {
-  assert.equal(M.difficulty(['G','C','D','G'], { perLine: 1 }).level, 1);
-  assert.ok(M.difficulty(['G','Bm','D','G'], { perLine: 1 }).level >= 3);
-  assert.equal(M.difficulty(['C','F','Am'], { instrument: 'ukulele', perLine: 1 }).level, 1);
+  assert.equal(M.difficulty(['G','C','D','G'], { changesPerBar: 1, tempo: 90 }).level, 1);
+  assert.ok(M.difficulty(['G','Bm','D','G'], { changesPerBar: 1, tempo: 90 }).level >= 3);
+  // Tempo and technique count too.
+  assert.ok(M.difficulty(['G','C','D'], { changesPerBar: 2, tempo: 160 }).level > M.difficulty(['G','C','D'], { changesPerBar: 2, tempo: 80 }).level);
+  assert.ok(M.difficulty(['G','C','D'], { picking: true, riffs: true }).level >= 2);
+  assert.equal(M.difficulty(['C','F','Am'], { instrument: 'ukulele', changesPerBar: 1, tempo: 90 }).level, 1);
 });
 test('timing, strums and quick variations', async () => {
   const { timeline, strumsFor, parseStrum, copyTiming, parseSong: ps } = await import('../js/chordpro.js');

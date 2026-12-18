@@ -17,7 +17,7 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 {instrument: guitar}     guitar, ukulele or both
 {key: A}                 sounding key, so after the capo
 {capo: 2}                leave out when there is none
-{level: 3}               optional 1 to 5, worked out from the chords when left out
+{level: 3}               optional 1 to 5; leave it out, Picky works it out (see Difficulty)
 {tempo: 92}              quarter notes per minute, sets the auto-scroll pace
 {time: 4/4}              4/4, 3/4 or 6/8
 {strum: D - D U D - D U} one bar in eighth notes: down, up or - for nothing
@@ -40,6 +40,10 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 - Pick the default view from how the song is really played: picked riffs `pick`, strummed parts `strum`.
 - A song that changes time signature gets `{meter: ...}`, which skips the whole bars check.
 - Check chords against more than one source and say when versions disagree.
+
+### Difficulty
+
+`difficulty` in `js/music.js` adds points for four things: the hardest shape (a real barre 2, or 3 when it is over a quarter of the song; several awkward shapes 1), the number of chords (4 to 5: 1, 6 to 8: 2, 9 or more: 3), chord changes per second at the song's tempo (0.6: 1, 1.2: 2) and technique (picking, power chord riffs, changing bars: 1 each). 0 to 1 is Very easy, 2 to 3 Easy, 4 to 5 Medium, 6 to 7 Hard, 8 or more Very hard. A song with a real barre is never below Medium. Only set `{level:}` when the song is clearly harder or easier than this says, and say why in a comment.
 
 ### Words
 
