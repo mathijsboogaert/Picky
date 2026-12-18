@@ -39,8 +39,10 @@ export function view(entry) {
   const s = load(entry);
   const p = prefs(s.id);
   const own = s.meta.instrument;
-  const usual = own === 'ukulele' ? 'ukulele' : own === 'both' && store.lib.inst !== 'all' ? store.lib.inst : 'guitar';
-  const inst = p.inst ?? usual;
+  // A song for both plays on what the library shows; with both ticked, guitar.
+  const plays = Array.isArray(store.lib.plays) ? store.lib.plays : [];
+  const usual = own === 'ukulele' ? 'ukulele' : own === 'both' && plays.length === 1 ? plays[0] : 'guitar';
+  const inst = usual;
   const baseCapo = Math.min(9, Math.max(0, parseInt(s.meta.capo, 10) || 0));
   const capo = p.capo ?? baseCapo;
   const steps = p.steps ?? 0;

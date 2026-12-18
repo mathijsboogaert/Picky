@@ -68,6 +68,9 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .panel { padding: 12px var(--gutter) calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 6px; }
 .panel > header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
 .panel h2 { font: 400 1.375rem/1.1 var(--font-display); letter-spacing: -.015em; }
+.set-group { margin: 22px 0 2px; font: 700 .75rem/1 var(--font-text); color: var(--muted); letter-spacing: .02em; }
+.set-group + .set { border-top: 0; }
+.set > .btn, .set .row-buttons .btn { white-space: nowrap; flex: none; }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; font-size: .9375rem; border-top: 2px solid var(--line); padding: 8px 0; }
 .set > div:first-child { min-width: 0; }
 .set > .seg { width: 210px; flex: none; }

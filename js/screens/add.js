@@ -11,7 +11,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function addScreen(id) {
   const old = id ? load(findSong(id)) : null;
   const m = old?.meta ?? {};
-  let inst = m.instrument ?? (store.lib.inst === 'all' ? 'guitar' : store.lib.inst);
+  let inst = m.instrument ?? (Array.isArray(store.lib.plays) && store.lib.plays.length === 1 ? store.lib.plays[0] : 'guitar');
   let capoChosen = !!old;
   let whose = 'picky';
   let fitted = null;

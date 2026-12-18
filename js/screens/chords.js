@@ -9,7 +9,7 @@ import { chordPanel } from '../ui/chord-panel.js';
 const order = (a, b) => (parseChord(a)?.root ?? 0) - (parseChord(b)?.root ?? 0) || a.localeCompare(b);
 
 export function chordsScreen() {
-  let inst = store.lib.inst === 'ukulele' ? 'ukulele' : 'guitar';
+  let inst = (Array.isArray(store.lib.plays) && store.lib.plays.length === 1 ? store.lib.plays[0] : 'guitar');
   app.innerHTML = `<div class="screen">${topBar('My chords', { back: null })}<main class="scroll paper" id="mine" tabindex="-1"></main>${tabBar('chords')}</div>`;
   const main = $('#mine');
 

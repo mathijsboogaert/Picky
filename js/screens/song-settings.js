@@ -3,9 +3,9 @@ import { $, onTap } from '../ui/dom.js';
 import { store, save, prefs } from '../store.js';
 import { isShipped, soundsLike, findSong } from '../songs.js';
 import { shareSong } from '../share.js';
-import { coverOf, coverHidden, coverChoices, coverStatus, nextCover, hideCover, retryCover, ownCover, dropOwnCover } from '../covers.js';
+import { coverOf, coverHidden, coverStatus, hideCover, retryCover, ownCover, dropOwnCover } from '../covers.js';
 import { transposeChord, easiestCapo } from '../music.js';
-import { button, select, segmented, stepper, settingRow, sheet, plainArrow, countLabel, pickLabel, GUITAR_UKULELE } from '../ui/components.js';
+import { button, select, stepper, settingRow, settingGroup, sheet, plainArrow, countLabel, pickLabel } from '../ui/components.js';
 
 const PATTERNS = {
   '4/4': [['D - D - D - D -', 'All down'], ['D - D U D - D U', 'Down, down up'], ['D - D U - U D U', 'Campfire'], ['D U D U D U D U', 'Down up, non stop']],
@@ -35,7 +35,7 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
   function patternRows(v) {
     const kind = shown();
     if (kind === 'chords') return '';
-    if (kind === 'mix') return settingRow('Mixed', 'Each part is strummed or picked the way the song is played. Choose Strum or Pick to set your own pattern for the whole song.', '');
+    if (kind === 'mix') return settingRow('Pattern', 'Each part is strummed or picked the way the song is played. Choose Strum or Pick on the song to set your own.', '');
     const pick = kind === 'pick';
     const slots = pick ? picking() : pattern();
     const now = slots.join(' ');
@@ -60,24 +60,23 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
     const best = easiestCapo(v.names.map((n) => transposeChord(n, v.capo)), v.inst);
     const changed = v.steps || v.capo !== v.baseCapo;
     const panel = sheet.open('Song settings', [
-      settingRow('Play it on', '', segmented('inst', GUITAR_UKULELE, v.inst, 'Instrument')),
-      settingRow('Show', '', segmented('show', views(), shown(), 'Show')),
+      settingGroup('Words and sharing'),
       wordsRow(v),
-      settingRow('Share with your band', '<span id="share-note" role="status">Sends a link. Only the people you send it to get it.</span>', button('Share', { id: 'share', icon: 'share' })),
+      settingRow('Share with your band', `<span id="share-note" role="status">${v.song.lines.some((l) => l.type === 'line' && !l.bare) ? 'Sends a link with your words and timing' : 'Sends a link to this song'}</span>`, button('Share', { id: 'share', icon: 'share' })),
+      !v.mine ? '' : isShipped(id) ? settingRow('Picky\'s chart', 'Removes your words and changes from this phone', button('Go back', { style: 'danger', id: 'go-back' }))
+        : settingRow('This song', 'On this phone only', button('Delete', { style: 'danger', id: 'delete' })),
+      settingGroup('Playing'),
       patternRows(v),
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
-      settingRow('Change key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
-      v.inst === 'guitar' ? settingRow('Make it easier', best === v.capo ? 'Already the easiest' : `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier', disabled: best === v.capo })) : '',
-      settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : coverChoices(id) > 1 && !coverHidden(id) ? button('Another', { id: 'cover-next' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
+      settingRow('Key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
+      v.inst === 'guitar' && best !== v.capo ? settingRow('Make it easier', `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier' })) : '',
+      settingGroup('Look'),
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
-      !v.mine ? '' : isShipped(id) ? settingRow('Picky\'s chart', 'Removes your words and changes from this phone', button('Go back', { style: 'danger', id: 'go-back' }))
-        : settingRow('This song', '', button('Delete', { style: 'danger', id: 'delete' })),
+      settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
     ].join(''));
 
     const apply = (change, focus) => { change(); save(); redraw(); open(); if (focus) $(focus)?.focus(); };
     onTap(panel, {
-      '[data-inst]': (b) => apply(() => { p.inst = b.dataset.inst; }),
-      '[data-show]': (b) => apply(() => { p.show = b.dataset.show; delete p.strums; }),
       '[data-slot]': (b) => apply(() => {
         const i = b.dataset.slot;
         if (shown() === 'pick') {
@@ -100,14 +99,13 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
         sheet.close();
         redraw();
       },
-      '#cover-next': () => apply(() => nextCover(id)),
       '#cover-drop': () => apply(() => dropOwnCover(id)),
       '#cover-retry': async () => { $('#cover-note').textContent = 'Looking it up'; await retryCover(view()); redraw(); open(); },
       '#cover-hide': () => apply(() => hideCover(id, !coverHidden(id))),
       '#original': () => apply(() => { delete p.steps; delete p.capo; }),
       '#easier': () => apply(() => { p.steps = v.steps + v.capo - best; p.capo = best; }),
       '#delete': (b) => {
-        if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Delete from this phone?'; return; }
+        if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Delete it?'; return; }
         store.mine = store.mine.filter((s) => s.id !== id);
         save();
         location.hash = '#songs';

@@ -70,6 +70,8 @@ export const topBar = (title, { back = '#songs', label = 'Back to songs', after 
 // The bar at the bottom of the main screens: songs, chords and tuner.
 const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
 export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
+// A small heading that groups the rows of a settings panel.
+export const settingGroup = (title) => `<h3 class="set-group">${esc(title)}</h3>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
 // A short note in the dock, with one action. Gone on the next tap elsewhere.
