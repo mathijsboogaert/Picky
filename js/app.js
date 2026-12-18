@@ -8,6 +8,7 @@ import { songScreen } from './screens/song.js';
 import { tunerScreen } from './screens/tuner.js';
 import { addScreen } from './screens/add.js';
 import { chordsScreen } from './screens/chords.js';
+import { getScreen } from './screens/get.js';
 
 const SCREENS = {
   songs: songsScreen,
@@ -23,6 +24,8 @@ function route() {
   leave?.();
   leave = null;
   sheet.close();
+  // A shared song: the packed song is never split on '/'.
+  if (location.hash.startsWith('#get/')) { app.className = 'on-get'; leave = getScreen(location.hash.slice(5)) ?? null; return; }
   const [name, id] = location.hash.slice(1).split('/');
   if (id !== undefined && !findSong(id)) { location.replace('#songs'); return; }
   const screen = name in SCREENS ? name : 'songs';

@@ -58,3 +58,20 @@ export function soundsLike({ unique, capo }) {
   const shape = unique[0] ?? 'G';
   return `Play ${shape}, sounds like ${M.transposeChord(shape, capo, M.prefersFlats(M.transposeChord(shape, capo, true)))}`;
 }
+
+// Title and artist without case, accents or punctuation, so two copies of one song match.
+const plain = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
+const tagOf = (source, key) => new RegExp(`^\\{${key}:\\s*(.*?)\\s*\\}`, 'm').exec(source)?.[1];
+const sameSong = (source, title, artist) => plain(tagOf(source, 'title')) === plain(title) && plain(tagOf(source, 'artist')) === plain(artist);
+// The id of the song Picky ships with this title and artist, or null.
+export function matchShipped(title, artist) {
+  if (!plain(title)) return null;
+  return shipped.find((s) => sameSong(s.source, title, artist))?.id ?? null;
+}
+// A shipped song he changed on this phone.
+export const isYourVersion = (id) => isShipped(id) && store.mine.some((s) => s.id === id);
+// Songs he pasted himself earlier with the same title and artist, apart from id.
+export function olderCopies(id, title, artist) {
+  if (!plain(title)) return [];
+  return store.mine.filter((s) => s.id !== id && s.id.startsWith('my-') && sameSong(s.source, title, artist));
+}

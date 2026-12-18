@@ -1,12 +1,13 @@
 // One song: reading it, and playing along.
 import { $, $$, app, esc, onTap, clamp, say, stayAwake, reducedMotion } from '../ui/dom.js';
 import { store, save, prefs, toggleFavourite, setKnown } from '../store.js';
-import { findSong, view, soundsLike } from '../songs.js';
+import { findSong, view, soundsLike, isYourVersion, isShipped } from '../songs.js';
+import { takeNote, shareSong } from '../share.js';
 import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
 import { waveDock } from '../ui/art.js';
-import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, micHelp, sheet, chordTile, chordDiagram, chordCard, coverArt } from '../ui/components.js';
+import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, chordCard, coverArt } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
@@ -18,6 +19,8 @@ export function songScreen(id) {
   let v; // the song as it is played now
   let player;
   let blocked = null; // why the microphone did not start
+  // A note from the screen before: new words saved, or a version replaced (old source kept for Undo until he leaves).
+  let note = takeNote(id);
 
   app.innerHTML = `<div class="screen"><div id="top"></div><div id="strip"></div><main class="scroll paper" id="paper" tabindex="-1"></main><div class="dock" id="dock"></div></div>`;
   const paper = $('#paper');
@@ -100,12 +103,19 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="facts">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
     const asking = mode === 'asking';
     $('#dock').innerHTML = playing
       ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
-      : `${blocked ? notice(micHelp(blocked)) : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto', icon: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking })}</div>`;
+      : `${blocked ? notice(micHelp(blocked)) : note ? noteHtml() : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto', icon: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking })}</div>`;
   }
+
+  function noteHtml() {
+    if (note.kind === 'replaced') return flash('Replaced your version.', button('Undo', { id: 'undo' }));
+    if (note.kind === 'saved') return flash('Saved on this phone.', button('Share with your band', { id: 'band', icon: 'share' }));
+    return flash(note.text);
+  }
+  function showNote(n) { note = n; shownMode = null; drawState(); }
 
   // The words: the song's own {lyrics:} page, else a web search for them (no account needed).
   function lyricsLink(v) {
@@ -190,9 +200,18 @@ export function songScreen(id) {
     '#next': () => player.goTo(player.nextChange()),
     '[data-speed]': (b) => { p.speed = clamp(Math.round((speed() + b.dataset.speed * 0.1) * 10) / 10, 0.3, 2); save(); $('#speed').textContent = percent(); say(`${percent()} speed`); },
     '#choose': chooseChords,
+    '#undo': () => {
+      const old = note?.old;
+      store.mine = old ? [...store.mine.filter((x) => x.id !== id), { id, source: old }] : store.mine;
+      if (old && save()) { note = null; shownMode = null; draw(); }
+    },
+    '#band': async () => { const song = findSong(id); showNote({ kind: 'said', text: await shareSong({ id, source: song.source, title: v.meta.title, shipped: isShipped(id) }) }); },
     '[data-shape]': (b) => showShape(b.dataset.shape),
     '[data-i]': (b) => player.goTo(+b.dataset.i),
   });
+  // The note goes on the next tap anywhere else.
+  const away = (e) => { if (note && !e.target.closest('.flash')) { note = null; $('.flash')?.remove(); } };
+  document.addEventListener('pointerdown', away, true);
   for (const type of ['touchmove', 'wheel']) paper.addEventListener(type, () => { if (player.playing) player.pause(true); }, { passive: true });
   const hide = () => { if (document.hidden && player.mode !== 'asking') player.stop(); };
   document.addEventListener('visibilitychange', hide);
@@ -214,5 +233,5 @@ export function songScreen(id) {
   }
 
   draw();
-  return () => { document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
+  return () => { note = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
 }

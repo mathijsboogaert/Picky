@@ -60,6 +60,8 @@ export const levelTag = (n) => `<span class="level">${neck(n).replace('class="ne
 // The same neck, each fret a button: songs up to that level. 0 is any level.
 export const levelPicker = (max) => `<div class="level level-pick" role="group" aria-label="Level, up to">${neck(max, (i, on) => `<button type="button" class="${on ? 'on' : ''}" data-level="${i}" aria-pressed="${on}" aria-label="Up to ${LEVELS[i]}"></button>`)}<span aria-live="polite">${max ? `Up to ${LEVELS[max].toLowerCase()}` : 'Any level'}</span></div>`;
 export const capoTag = (n) => (n ? `<span class="capo">${drawn('capo')}Capo ${n}</span>` : '');
+// A shipped song he changed on this phone. Quiet text: the song screen's colour belongs to the chords.
+export const versionTag = () => '<span class="version-tag">Your version</span>';
 
 // ---------- Layout ----------
 
@@ -70,6 +72,8 @@ const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
 export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
+// A short note in the dock, with one action. Gone on the next tap elsewhere.
+export const flash = (text, actionHtml = '') => `<div class="flash" role="status"><p>${esc(text)}</p>${actionHtml}</div>`;
 export const emptyState = (title, text, action = '', drawing = '') => `<div class="empty">${illustration(drawing)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
 
 const MIC_HELP = {

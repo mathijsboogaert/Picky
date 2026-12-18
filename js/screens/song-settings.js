@@ -47,6 +47,14 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
     return settingRow(pick ? 'Picking pattern' : 'Strumming pattern', hint, `<div class="slots">${slots.map(slot).join('')}</div>${select(options, now, { id: 'pattern', 'aria-label': 'Pattern' })}`, 'tall');
   }
 
+  // Words: add them to a chart, or edit the version on this phone.
+  function wordsRow(v) {
+    const wordless = !v.song.lines.some((l) => l.type === 'line' && !l.bare);
+    if (v.mine) return settingRow('Words', isShipped(id) ? 'Your version, on this phone only' : 'On this phone only', button('Edit', { href: `#words/${id}` }));
+    if (wordless) return settingRow('Words', 'Paste the lyrics. Picky puts its chords on them.', button('Add words', { href: `#words/${id}` }));
+    return settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` }));
+  }
+
   function open() {
     const v = view();
     const best = easiestCapo(v.names.map((n) => transposeChord(n, v.capo)), v.inst);
@@ -54,15 +62,16 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
     const panel = sheet.open('Song settings', [
       settingRow('Play it on', '', segmented('inst', GUITAR_UKULELE, v.inst, 'Instrument')),
       settingRow('Show', '', segmented('show', views(), shown(), 'Show')),
+      wordsRow(v),
+      settingRow('Share with your band', '<span id="share-note" role="status">Sends a link. Only the people you send it to get it.</span>', button('Share', { id: 'share', icon: 'share' })),
       patternRows(v),
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
       settingRow('Change key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
       v.inst === 'guitar' ? settingRow('Make it easier', best === v.capo ? 'Already the easiest' : `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier', disabled: best === v.capo })) : '',
       settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : coverChoices(id) > 1 && !coverHidden(id) ? button('Another', { id: 'cover-next' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
-      settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` })),
-      settingRow('Share with a friend', '<span id="share-note">Sends the song with your words, strumming and timing</span>', button('Share', { id: 'share', icon: 'share' })),
-      v.mine ? settingRow(isShipped(id) ? 'Your version' : 'This song', '', button('Delete', { style: 'danger', id: 'delete' })) : '',
+      !v.mine ? '' : isShipped(id) ? settingRow('Picky\'s chart', 'Removes your words and changes from this phone', button('Go back', { style: 'danger', id: 'go-back' }))
+        : settingRow('This song', '', button('Delete', { style: 'danger', id: 'delete' })),
     ].join(''));
 
     const apply = (change, focus) => { change(); save(); redraw(); open(); if (focus) $(focus)?.focus(); };
@@ -83,7 +92,14 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
         if (b.dataset.step === 'size') store.size += d;
         else p[b.dataset.step] = v[b.dataset.step] + d;
       }, `[data-step="${b.dataset.step}"][data-d="${b.dataset.d}"]`),
-      '#share': async () => { $('#share-note').textContent = await shareSong(findSong(id).source, v.meta.title); },
+      '#share': async () => { $('#share-note').textContent = await shareSong({ id, source: findSong(id).source, title: v.meta.title, shipped: isShipped(id) }); },
+      '#go-back': (b) => {
+        if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Remove your version?'; return; }
+        store.mine = store.mine.filter((s) => s.id !== id);
+        save();
+        sheet.close();
+        redraw();
+      },
       '#cover-next': () => apply(() => nextCover(id)),
       '#cover-drop': () => apply(() => dropOwnCover(id)),
       '#cover-retry': async () => { $('#cover-note').textContent = 'Looking it up'; await retryCover(view()); redraw(); open(); },

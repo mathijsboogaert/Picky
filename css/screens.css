@@ -110,6 +110,8 @@
 .dock .btn.main .print { display: inline; }
 .dock .btn.main { flex: 1.4; background: var(--inlay); color: #17130F; }
 .dock .notice { color: var(--ink); }
+.dock .flash .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: .9375rem; border-color: var(--edge); }
+.dock .flash .btn .print { display: inline; }
 .play { padding: 4px var(--gutter) calc(14px + env(safe-area-inset-bottom)); min-height: 0; }
 .play .now { width: 72px; flex: none; }
 .play .now > span, #next-label { display: block; font: 700 .875rem/1 var(--font-text); margin-bottom: 5px; }
@@ -184,6 +186,21 @@
 .form .field { font-weight: 500; }
 .pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: end; }
 .err { color: var(--danger); font-weight: 700; }
+
+/* Shared song: a preview card, then one main button */
+.get { padding: 8px var(--gutter) calc(30px + env(safe-area-inset-bottom)); display: grid; gap: 16px; align-content: start; }
+.get-wait { padding: 24px 0; text-align: center; }
+.shared { background: var(--raised); border: 2px solid var(--line); border-radius: var(--r-plate); padding: 16px; display: grid; gap: 14px; }
+.shared-head { display: flex; gap: 14px; align-items: center; }
+.shared-head .cover { width: 72px; flex: none; }
+.shared-head h2 { font: 400 1.375rem/1.15 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.shared-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.shared-chords { display: flex; flex-wrap: wrap; gap: 6px; }
+.get-rule { font-weight: 700; }
+.get > .chip.check { justify-self: start; }
+.get-actions, .get-safari { display: grid; gap: 8px; }
+.get-actions .btn, .get-safari .btn { min-height: 48px; }
+.get-actions ~ .get-safari { border-top: 2px solid var(--line); padding-top: 14px; margin-top: 4px; }
 .backup { border-top: 2px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
 .backup > div { display: flex; gap: 10px; flex-wrap: wrap; }
 

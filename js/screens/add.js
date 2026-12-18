@@ -1,9 +1,9 @@
 // Add a song by pasting a chord sheet, or edit one.
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore } from '../store.js';
-import { findSong, load } from '../songs.js';
+import { findSong, load, matchShipped } from '../songs.js';
 import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords, keepChartChords, carryStyles } from '../chordpro.js';
-import { isShared, unwrap } from '../share.js';
+import { isShared, unwrap, findLink, noteFor } from '../share.js';
 import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -21,11 +21,12 @@ export function addScreen(id) {
   app.innerHTML = `${topBar(old ? 'Edit song' : 'Add song', old ? { back: `#song/${id}`, label: 'Back to the song' } : {})}
   <main class="scroll"><form class="form" novalidate>
     ${old && !old.mine ? '<p>Paste just the words, or a sheet with chords. Picky puts its own chords and timing on them. It stays on this phone.</p>' : ''}
-    ${button(old ? 'Paste words' : 'Paste chord sheet', { id: 'paste', icon: 'songs' })}
+    ${button(old ? 'Paste words' : 'Paste sheet or link', { id: 'paste', icon: 'songs' })}
     <label>${old ? 'Words, with or without chords' : 'Chords and words'}<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old && !chartOnly ? stripHead(old.source) : '')}</textarea></label>
     <p class="small" id="found" role="status"></p>
     ${old ? `<div id="whose" hidden><p class="small">Whose chords?</p>${segmented('whose', [['picky', 'Keep Picky\'s chords'], ['sheet', 'Use the pasted ones']], 'picky', 'Whose chords')}</div>` : ''}
     ${field('Title', 'title', m.title)}${field('Artist', 'artist', m.artist)}
+    ${old ? '' : '<p class="small" id="same" role="status"></p>'}
     ${segmented('inst', [...GUITAR_UKULELE, ['both', 'Both']], inst, 'Instrument')}
     <div class="pair">${field('Beats per minute', 'tempo', m.tempo, { inputmode: 'numeric', placeholder: 90 })}<label>Capo${select(Array.from({ length: 10 }, (_, i) => [i, i || 'None']), +m.capo || 0, { id: 'capo', cls: 'field' })}</label></div>
     <p class="err" id="err" role="alert"></p>
@@ -36,7 +37,22 @@ export function addScreen(id) {
   const text = $('#text');
 
   // Reads the box, says what it found, and fills in what it can.
+  // A song Picky ships: a pasted copy saves as his version of it, not as a second song.
+  let shippedId = null;
+  function sameAsShipped() {
+    if (old) return;
+    shippedId = matchShipped($('#title').value, $('#artist').value);
+    $('#same').textContent = !shippedId ? '' : store.mine.some((s) => s.id === shippedId) ? 'Saving replaces your version of this song.' : 'Picky has this song. Saving makes it your version.';
+  }
+
   function check() {
+    // A Picky link opens the shared song.
+    const link = findLink(text.value);
+    if (link) {
+      $('#found').textContent = 'A shared song. Opening it.';
+      location.hash = `#get/${link}`;
+      return { meta: {}, body: '', names: [], link: true };
+    }
     if (isShared(text.value)) text.value = unwrap(text.value);
     const { meta, body } = importSheet(text.value);
     const names = [...new Set(chordNames(parseSong(body)))];
@@ -51,13 +67,14 @@ export function addScreen(id) {
       if (names.length) $('#found').textContent = fitted ? `${fitted.matched} of your ${fitted.total} chords match Picky's version. Its chords and timing go where your sheet puts them.` : 'This sheet is too different from Picky\'s version, so its own chords will be used.';
     }
     if (['guitar', 'ukulele', 'both'].includes(meta.instrument) && !old) { inst = meta.instrument; pressOne($(`[data-inst="${inst}"]`), $$('[data-inst]', form)); }
+    sameAsShipped();
     return { meta, body, names };
   }
   check();
 
   function keep(source, title) {
     const slug = title.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song';
-    const songId = id ?? `my-${slug}-${Date.now().toString(36)}`;
+    const songId = id ?? shippedId ?? `my-${slug}-${Date.now().toString(36)}`;
     const before = store.mine;
     store.mine = [...store.mine.filter((s) => s.id !== songId), { id: songId, source }];
     if (save()) return songId;
@@ -66,6 +83,7 @@ export function addScreen(id) {
   }
 
   text.addEventListener('input', check);
+  for (const k of ['title', 'artist']) $(`#${k}`).addEventListener('input', sameAsShipped);
   $('#capo').addEventListener('change', () => { capoChosen = true; });
   onTap(form, {
     '[data-whose]': (b) => { whose = b.dataset.whose; pressOne(b, $$('[data-whose]', form)); },
@@ -96,7 +114,8 @@ export function addScreen(id) {
   });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const { meta, body, names } = check();
+    const { meta, body, names, link } = check();
+    if (link) return;
     const title = $('#title').value.trim();
     const fail = (message, focus) => { $('#err').textContent = message; focus?.focus(); };
     if (!names.length && old && text.value.trim()) {
@@ -119,6 +138,7 @@ export function addScreen(id) {
     }), title);
     if (!saved) { fail('Phone full. Song not saved.'); return; }
     navigator.storage?.persist?.().catch(() => {});
+    if (old) noteFor(saved, 'saved');
     location.replace(`#song/${saved}`);
   });
 }
