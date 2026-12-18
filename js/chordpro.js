@@ -99,7 +99,7 @@ function merge(chordLine, words) {
   return (out + text.slice(last)).trimEnd();
 }
 
-const HEADER_LINE = /^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum|pick|view)\s*:/i;
+const HEADER_LINE = /^\s*\{(title|t|artist|st|subtitle|composer|key|capo|tempo|instrument|level|tuning|time|strum|pick|view|apple|cover)\s*:/i;
 
 // Turns a pasted sheet into ChordPro. ChordPro input passes through untouched.
 export function importSheet(source) {

@@ -1,3 +1,4 @@
+import { setFixedCovers } from './covers.js';
 // The song collection: files from songs/ plus songs pasted on this phone.
 import * as M from './music.js';
 import { parseSong, chordNames, timeline } from './chordpro.js';
@@ -6,6 +7,9 @@ import { store, prefs } from './store.js';
 let shipped = [];
 export async function loadSongs() {
   try { shipped = (await (await fetch('songs/index.json')).json()).songs; } catch { shipped = []; }
+  // Each song file names its album cover and its page on Apple Music.
+  const tag = (source, key) => new RegExp(`^\\{${key}:\\s*(\\S+)\\s*\\}`, 'm').exec(source)?.[1];
+  setFixedCovers(Object.fromEntries(shipped.map((x) => [x.id, { art: tag(x.source, 'cover'), url: tag(x.source, 'apple') ?? '', album: '' }]).filter(([, c]) => c.art)));
 }
 export const isShipped = (id) => shipped.some((s) => s.id === id);
 

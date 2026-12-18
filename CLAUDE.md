@@ -11,6 +11,8 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 ```
 {title: Song title}
 {artist: Artist}
+{apple: https://music.apple.com/us/song/123}   the recording on Apple Music, opened by tapping the cover
+{cover: https://is1-ssl.mzstatic.com/.../600x600bb.jpg}  its album art on Apple's server, never a file in the repo
 {instrument: guitar}     guitar, ukulele or both
 {key: A}                 sounding key, so after the capo
 {capo: 2}                leave out when there is none

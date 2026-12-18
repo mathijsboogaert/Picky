@@ -5,18 +5,25 @@ let covers = {};
 try { covers = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { covers = {}; }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(covers)); } catch { /* full: covers are only nice to have */ } };
 
+// Covers the song files name ({apple:} and {cover:}): these come first.
+let fixed = {};
+export function setFixedCovers(map) { fixed = map; }
+
 // { art, url, album } for a song, or null while unknown, hidden or not found.
 // Why a song has no cover, in words for the settings.
 export function coverStatus(id) {
   const c = covers[id];
+  if (!c && fixed[id]) return 'From Apple Music. Tap it to listen.';
   if (!c) return navigator.onLine ? 'Looking it up' : 'Not looked up yet: you are offline';
   if (c.off) return 'Hidden';
   if (c.own) return 'Your own picture';
+  if (fixed[id] && !c.n) return 'From Apple Music. Tap it to listen.';
   if (c.list?.length) return `${c.list[c.n % c.list.length].album || 'From Apple Music'}. Tap it to listen.`;
   return c.error === 'no-answer' ? 'Apple did not answer. Try again later.' : 'Apple has no match for this title and artist.';
 }
 export function coverOf(id) {
   if (covers[id]?.own && !covers[id].off) return { art: covers[id].own, url: '', album: '' };
+  if (fixed[id] && !covers[id]?.off && !covers[id]?.n) return fixed[id];
   const c = covers[id];
   return c && !c.off && c.list?.length ? c.list[c.n % c.list.length] : null;
 }
@@ -41,6 +48,7 @@ const plain = (t) => (t ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]
 const waiting = new Map();
 // Looks the song up once; later visits use the saved answer, offline too.
 export function findCover({ id, meta }) {
+  if (fixed[id]) return Promise.resolve(coverOf(id));
   const c = covers[id];
   const retry = c && !c.list?.length && !c.own && !c.off && Date.now() - (c.at ?? 0) > 864e5;
   if ((c && !retry) || !meta?.title || !navigator.onLine) return Promise.resolve(coverOf(id));
