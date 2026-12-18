@@ -207,7 +207,9 @@
 /* The bar at the bottom of the main screens */
 .tabs { flex: none; display: flex; border-top: 2px solid var(--line); background: var(--page); padding-bottom: env(safe-area-inset-bottom); }
 .tabs a { flex: 1; display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; font: 600 .75rem/1.2 var(--font-text); color: var(--muted); text-decoration: none; }
-.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabs svg { width: 26px; height: 26px; }
+.tabs a:not([aria-current]) .print { opacity: .35; }
 .tabs [aria-current=page] { color: var(--ink); }
-.tabs [aria-current=page] svg { stroke-width: 2.6; }
+.tabs [aria-current=page] .line { stroke-width: 2.3; }
+.plays { display: flex; gap: 8px; }
 .bar.home h1 { padding-left: var(--gutter); }

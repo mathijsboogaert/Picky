@@ -8,9 +8,23 @@
 .btn:disabled { opacity: .6; cursor: default; }
 .btn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; border-radius: var(--r-chip); }
-.icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon svg { width: 26px; height: 26px; }
 .icon.solid { background: var(--control); color: var(--on-control); }
-.icon[aria-pressed=true] svg { fill: var(--wave-1); stroke: var(--wave-1); }
+.icon.solid .print { display: none; }
+/* Drawn icons: a hand line over a printed colour. */
+svg.drawn { overflow: visible; }
+.drawn .line { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.drawn .line .dot { fill: currentColor; stroke: none; }
+.drawn .print { stroke: none; }
+/* The heart only gets its colour once it is a favourite. */
+[data-fav] .print { opacity: 0; }
+[data-fav][aria-pressed=true] .print { opacity: 1; }
+/* On or off by itself: guitar, ukulele. */
+.chip.check { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 8px; color: var(--muted); }
+.chip.check svg { width: 24px; height: 24px; }
+.chip.check .print { opacity: 0; }
+.chip.check[aria-pressed=true] { background-color: transparent; border: 2px solid var(--ink); color: var(--ink); }
+.chip.check[aria-pressed=true] .print { opacity: 1; }
 .link { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; color: var(--ink); min-height: 44px; margin: -10px 0; }
 
 /* Choices */

@@ -5,23 +5,30 @@ import { illustration } from './art.js';
 
 // ---------- Controls ----------
 
+// Drawn icons from the style sheet: a hand line over a light printed colour, set a little off.
+// [print colour, printed shape, line]. The print colours live in tokens.css (--print-*).
 const ICONS = {
-  back: '<path d="M15 4 7 12l8 8"/>',
-  next: '<path d="m9 4 8 8-8 8"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>',
-  heart: '<path d="M12 20S3.5 14.8 3.5 8.9A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.4C20.5 14.8 12 20 12 20Z"/>',
-  songs: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
-  chords: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 8h14M5 13h14M10 3v18M14 3v18"/><circle cx="10" cy="10.5" r="1.6" fill="currentColor"/><circle cx="14" cy="15.5" r="1.6" fill="currentColor"/>',
-  tuner: '<path d="M4 16a8 8 0 0 1 16 0"/><path d="m12 16 4-6"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/>',
-  settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+  back: ['mustard', '<circle cx="11" cy="12" r="5"/>', '<path d="M14.8 4.2 Q10.6 8.4 7.2 12.1 Q11 15.8 15.2 19.8"/>'],
+  next: ['mustard', '<circle cx="13" cy="12" r="5"/>', '<path d="M9.2 4.2 Q13.4 8.4 16.8 12.1 Q13 15.8 8.8 19.8"/>'],
+  plus: ['green', '<circle cx="12" cy="12" r="9"/>', '<path d="M11.4 3.2 Q20.6 2.9 21 12 Q20.4 21.2 12 21 Q3 20.6 3.1 12 Q3.4 5 9.4 3.5"/><path d="M12.1 7.6 Q11.8 12 12.2 16.5M7.6 12.2 Q12 11.7 16.5 12.1"/>'],
+  heart: ['tomato', '<path d="M12 20S3.5 14.8 3.5 8.9A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.4C20.5 14.8 12 20 12 20Z"/>', '<path d="M12 6.6 Q9.6 3.4 6.6 4.2 Q3 5.4 3.6 9.6 Q4.6 14.8 12.2 20.2 Q19.6 14.6 20.5 9.4 Q20.9 5 17 4.3 Q14 4 12 6.6Z"/>'],
+  songs: ['tomato', '<ellipse cx="7" cy="18" rx="3.6" ry="3"/><ellipse cx="17" cy="15.6" rx="3.6" ry="3"/>', '<path d="M10.3 17.6 Q10.6 11 10.2 5.4 Q15.6 4.2 20.4 3.1 Q20.1 9.6 20.5 15.2"/><path d="M10.4 8.6 Q15.2 7.6 20.3 6.6"/><ellipse cx="7" cy="18" rx="3.3" ry="2.7" transform="rotate(-12 7 18)"/><ellipse cx="17.2" cy="15.4" rx="3.3" ry="2.7" transform="rotate(-12 17.2 15.4)"/>'],
+  chords: ['mustard', '<rect x="5" y="4" width="14" height="16"/>', '<path d="M5.2 3.6 Q12 3.2 18.8 3.8 Q19.2 12 18.7 20.4 Q12 20.8 5.1 20.2 Q4.7 12 5.2 3.6Z"/><path d="M5 8.6 Q12 8.2 19 8.8M5.1 14 Q12 13.6 18.9 14.2M9.8 3.7 Q10.1 12 9.7 20.3M14.3 3.8 Q14 12 14.4 20.3"/><circle cx="9.9" cy="11.3" r="1.5" class="dot"/><circle cx="14.3" cy="17" r="1.5" class="dot"/>'],
+  tuner: ['cobalt', '<path d="M3 17a9 9 0 0 1 18 0z"/>', '<path d="M3.4 17.2 Q3.6 8.4 12 8 Q20.4 8.3 20.7 17"/><path d="M2.8 17.3 Q12 17.6 21.2 17.1"/><path d="M12.2 17 Q13.6 13.4 16.4 10.6"/><circle cx="12.1" cy="17" r="1.4" class="dot"/>'],
+  settings: ['olive', '<circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>', '<path d="M3.6 7.2 Q8 6.8 12.6 7.1M19.2 7 Q20 7.1 20.6 6.9M3.5 17.1 Q4.2 16.9 5 17.1M11.2 17 Q16 16.6 20.5 17.2"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'],
+  guitar: ['mustard', '<circle cx="9.5" cy="16" r="5.5"/><circle cx="12.5" cy="11.5" r="4"/>', '<path d="M11.8 8.4 Q9.6 7.6 8.6 9.6 Q8.2 11.4 6.4 11.7 Q3 12.6 3.6 16.6 Q4.6 21 9.2 20.6 Q11.6 20.2 12.4 17.8 Q12.8 15.9 14.6 15.4 Q16.6 14.6 16 12.4"/><path d="M12.6 11.6 Q16.6 7.6 20.2 3.8"/><path d="M18.6 2.6 Q20.4 3.4 21.4 5.2"/><circle cx="10.4" cy="14.6" r="1.6"/>'],
+  ukulele: ['green', '<circle cx="9" cy="16" r="5"/>', '<path d="M8.6 10.6 Q12.8 10.2 13.2 14 Q13.8 15.6 14 17.4 Q13.6 21 9.2 21 Q4.4 20.8 4.4 16.6 Q4.4 14.6 5.2 13.6 Q5.6 10.9 8.6 10.6Z"/><path d="M10.4 13.4 Q15 8.6 19.2 4.4"/><path d="M17.6 3.2 Q20 3.6 20.8 6"/><circle cx="9.2" cy="16.4" r="1.3"/>'],
+  learned: ['green', '<path d="M12 2.5l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 16.9l-5.6 3 1.1-6.3L2.9 9.2l6.3-.9z"/>', '<path d="M7.4 12.6 Q9.4 14.4 10.8 16.2 Q14 10.6 17.6 6.8"/>'],
+  share: ['mustard', '<rect x="5" y="10" width="14" height="11"/>', '<path d="M8.4 10.2 Q5.2 10 4.8 10.6 Q4.4 16 5 20.6 Q12 21.2 19 20.5 Q19.4 15.6 19 10.4 Q17.6 9.9 15.6 10.1"/><path d="M12.1 15 Q11.8 9 12.2 3.4M8.6 6.6 Q10.6 4.8 12.2 3.2 Q14 5 15.6 6.8"/>'],
 };
+export const drawn = (name) => { const [ink, print, line] = ICONS[name]; return `<svg class="drawn" viewBox="0 0 24 24" aria-hidden="true"><g class="print" style="fill:var(--print-${ink})" transform="translate(1.4 1.4)">${print}</g><g class="line">${line}</g></svg>`; };
 const attrs = (o) => Object.entries(o).filter(([, v]) => v !== false && v !== undefined && v !== null).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(' ');
 // A link when it has an href, otherwise a button.
 const tap = (cls, inner, rest) => (rest.href ? `<a class="${cls}" ${attrs(rest)}>${inner}</a>` : `<button type="button" class="${cls}" ${attrs(rest)}>${inner}</button>`);
 
 // style: main, plain, quiet or danger
 export const button = (text, { style = 'plain', ...rest } = {}) => tap(`btn ${style}`, esc(text), rest);
-export const iconButton = (name, label, { solid = false, ...rest } = {}) => tap(`icon ${solid ? 'solid' : ''}`, `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`, { 'aria-label': label, ...rest });
+export const iconButton = (name, label, { solid = false, ...rest } = {}) => tap(`icon ${solid ? 'solid' : ''}`, drawn(name), { 'aria-label': label, ...rest });
 export const toggle = (text, on, rest = {}) => tap('chip', esc(text), { 'aria-pressed': String(!!on), ...rest });
 export const favouriteButton = (id, on, title) => iconButton('heart', `Favourite: ${title}`, { 'data-fav': id, 'aria-pressed': String(on) });
 export const select = (options, value, { cls = 'chip', ...rest } = {}) => `<select class="${cls}" ${attrs(rest)}>${options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
@@ -32,6 +39,8 @@ export function stepper(name, value, lo, hi, label, text = value) {
   return `<div class="stepper">${side(-1, '-', value <= lo)}<output>${text}</output>${side(1, '+', value >= hi)}</div>`;
 }
 export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
+// A chip with a drawn icon that is on or off by itself, like a checkbox.
+export const checkChip = (name, text, on, rest = {}) => tap('chip check', `${drawn(name)}${esc(text)}`, { 'aria-pressed': String(!!on), ...rest });
 export const GUITAR_UKULELE = [['guitar', 'Guitar'], ['ukulele', 'Ukulele']];
 
 // ---------- Labels ----------
@@ -48,7 +57,7 @@ export const topBar = (title, { back = '#songs', label = 'Back to songs', after 
 // title, hint and control are HTML
 // The bar at the bottom of the main screens: songs, chords and tuner.
 const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
-export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]}</svg>${text}</a>`).join('')}</nav>`;
+export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
 export const emptyState = (title, text, action = '', drawing = '') => `<div class="empty">${illustration(drawing)}<h2>${title}</h2><p>${text}</p>${action}</div>`;
@@ -76,7 +85,7 @@ export const sheet = {
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) sheet.close(); });
 
 // An album cover, or an empty square of the same size while there is none.
-export const coverArt = (c, cls = '') => (c ? `<img class="cover ${cls}" src="${esc(c.art)}" alt="" loading="lazy" decoding="async">` : `<span class="cover none ${cls}" aria-hidden="true"></span>`);
+export const coverArt = (c, cls = '') => (c ? `<img class="cover ${cls}" src="${esc(c.art)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="cover none ${cls}" aria-hidden="true"></span>`);
 
 // ---------- Chords ----------
 

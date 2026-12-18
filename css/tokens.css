@@ -71,11 +71,16 @@
   --inlay-off: #7A6E62;
   --focus: #1552B8;
   --danger: #A81A0E;
+  /* Printed colour under the drawn icons: light enough for the ink line (7:1 or more). */
+  --print-tomato: #F08C73; --print-green: #86C39A; --print-cobalt: #93A8EC;
+  --print-mustard: #F2C55C; --print-orange: #F5A36B; --print-olive: #BFC18A;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --print-tomato: #9E3424; --print-green: #2E5B40; --print-cobalt: #3A4F96;
+    --print-mustard: #8A6418; --print-orange: #9A4A20; --print-olive: #55573A;
     --page: #191511;
     --sheet: #221D18;
     --raised: #302923;
@@ -103,6 +108,8 @@
 }
 
 [data-theme="dark"] {
+  --print-tomato: #9E3424; --print-green: #2E5B40; --print-cobalt: #3A4F96;
+  --print-mustard: #8A6418; --print-orange: #9A4A20; --print-olive: #55573A;
   color-scheme: dark;
   --page: #191511;
   --sheet: #221D18;

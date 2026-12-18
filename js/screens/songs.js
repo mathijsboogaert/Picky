@@ -4,7 +4,7 @@ import { store, save, toggleFavourite } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { waveHeader } from '../ui/art.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
-import { button, iconButton, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
+import { button, iconButton, checkChip, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
 
 const FILTERS = {
   barre: ['No barre chords', (v) => !v.level.barres.length],
@@ -21,7 +21,8 @@ const SORTS = {
 };
 
 let query = ''; // kept while the app is open
-const inst = () => (store.lib.inst === 'ukulele' ? 'ukulele' : 'guitar');
+// Guitar and ukulele are each on or off; at least one stays on.
+const plays = () => { const p = store.lib.plays; return Array.isArray(p) && p.length ? p : ['guitar', 'ukulele']; };
 let scrolled = 0;
 
 const row = (v) => `<li><a href="#song/${esc(v.id)}">${coverHidden(v.id) ? '' : `<span class="art" data-cover="${esc(v.id)}">${coverArt(coverOf(v.id))}</span>`}<div class="row-text"><h2>${esc(v.meta.title)}</h2><p class="small">${esc(v.meta.artist)}</p>
@@ -36,7 +37,7 @@ function moreButton() {
 function matches(v) {
   const L = store.lib;
   const own = v.meta.instrument ?? 'guitar';
-  if (own !== inst() && own !== 'both') return false;
+  if (own !== 'both' && !plays().includes(own)) return false;
   if (L.level && v.level.level > L.level) return false;
   if (Object.entries(FILTERS).some(([k, [, test]]) => L[k] && !test(v))) return false;
   const q = query.trim().toLowerCase();
@@ -74,7 +75,7 @@ export function songsScreen() {
   app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
     <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
     <div class="lib-tools">
-      <div class="lib-row">${segmented('inst', GUITAR_UKULELE, inst(), 'Instrument')}${levelPicker(L.level ?? 0)}</div>
+      <div class="lib-row"><div class="plays" role="group" aria-label="Instruments">${GUITAR_UKULELE.map(([k, t]) => checkChip(k, t, plays().includes(k), { 'data-plays': k })).join('')}</div>${levelPicker(L.level ?? 0)}</div>
       <div class="lib-row"><input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off">${moreButton()}</div>
       <div class="chips" id="more" ${L.more ? '' : 'hidden'}>${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}</div>
     </div>
@@ -87,11 +88,17 @@ export function songsScreen() {
   $('#q').addEventListener('input', (e) => { query = e.target.value; drawRows(); });
   $('#sort').addEventListener('change', (e) => change('sort', e.target.value));
   onTap(lib, {
-    '[data-inst]': (b) => { pressOne(b, $$('[data-inst]', lib)); change('inst', b.dataset.inst); },
+    '[data-plays]': (b) => {
+      const k = b.dataset.plays, other = k === 'guitar' ? 'ukulele' : 'guitar';
+      let p = plays().includes(k) ? plays().filter((x) => x !== k) : [...plays(), k];
+      if (!p.length) p = [other]; // unticking the last one swaps to the other
+      $$('[data-plays]', lib).forEach((c) => c.setAttribute('aria-pressed', String(p.includes(c.dataset.plays))));
+      change('plays', p);
+    },
     '[data-filter]': (b) => { const k = b.dataset.filter; change(k, !L[k]); b.setAttribute('aria-pressed', L[k]); $('#filters').outerHTML = moreButton(); },
     '#filters': () => { L.more = !L.more; save(); $('#more').hidden = !L.more; $('#filters').outerHTML = moreButton(); },
     '[data-level]': (b) => { const n = +b.dataset.level; change('level', L.level === n ? 0 : n); $('.level-pick').outerHTML = levelPicker(L.level); },
     '[data-fav]': (b) => { b.setAttribute('aria-pressed', toggleFavourite(b.dataset.fav)); if (L.fav) drawRows(); },
-    '#clear': () => { store.lib = { inst: L.inst, sort: L.sort, more: L.more }; query = ''; save(); songsScreen(); },
+    '#clear': () => { store.lib = { plays: L.plays, sort: L.sort, more: L.more }; query = ''; save(); songsScreen(); },
   });
 }
