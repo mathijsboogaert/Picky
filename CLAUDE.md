@@ -12,6 +12,7 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 {title: Song title}
 {artist: Artist}
 {apple: https://music.apple.com/us/song/123}   the recording on Apple Music, opened by tapping the cover
+{lyrics: https://www.musixmatch.com/lyrics/...}  optional page with the words; without it the song links to a Musixmatch search
 {cover: https://is1-ssl.mzstatic.com/.../600x600bb.jpg}  its album art on Apple's server, never a file in the repo
 {instrument: guitar}     guitar, ukulele or both
 {key: A}                 sounding key, so after the capo

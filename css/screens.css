@@ -213,3 +213,5 @@
 .tabs [aria-current=page] .line { stroke-width: 2.3; }
 .plays { display: flex; gap: 8px; }
 .bar.home h1 { padding-left: var(--gutter); }
+
+.words-row { display: flex; flex-wrap: wrap; gap: 8px; }

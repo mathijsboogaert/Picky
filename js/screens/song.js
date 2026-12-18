@@ -51,7 +51,7 @@ export function songScreen(id) {
     player = new Player({ events, tempo: tempo(), capo: v.capo, speed, onMove: moved, onState: drawState, onStrum: strum });
     player.place = clamp(place, 0, Math.max(0, events.length - 1));
     const wordless = !v.mine && !v.song.lines.some((l) => l.type === 'line' && !l.bare) && v.meta.artist !== 'Picky';
-    paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? button('Add the words', { href: `#words/${id}` }) : ''}${sheetMusic({ song: v.song, events, play: play() })}</div>`;
+    paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? `<div class="words-row">${button('Add the words', { href: `#words/${id}` })}${button('Lyrics on Musixmatch', { href: lyricsLink(v), target: '_blank', rel: 'noopener' })}</div>` : ''}${sheetMusic({ song: v.song, events, play: play() })}</div>`;
     paper.scrollTop = top;
     drawStrip();
     drawState();
@@ -105,6 +105,11 @@ export function songScreen(id) {
     $('#dock').innerHTML = playing
       ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
       : `${blocked ? notice(micHelp(blocked)) : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', disabled: asking })}</div>`;
+  }
+
+  // The words, read on a licensed lyrics site: the song's own {lyrics:} page, else a search there.
+  function lyricsLink(v) {
+    return v.meta.lyrics || `https://www.musixmatch.com/search?query=${encodeURIComponent(`${v.meta.title} ${v.meta.artist ?? ''}`.trim())}`;
   }
 
   // The cover opens the song on Apple Music.
