@@ -61,7 +61,7 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : coverChoices(id) > 1 && !coverHidden(id) ? button('Another', { id: 'cover-next' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
       settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` })),
-      settingRow('Share with a friend', '<span id="share-note">Sends the song with your words, strumming and timing</span>', button('Share', { id: 'share' })),
+      settingRow('Share with a friend', '<span id="share-note">Sends the song with your words, strumming and timing</span>', button('Share', { id: 'share', icon: 'share' })),
       v.mine ? settingRow(isShipped(id) ? 'Your version' : 'This song', '', button('Delete', { style: 'danger', id: 'delete' })) : '',
     ].join(''));
 

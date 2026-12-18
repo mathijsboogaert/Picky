@@ -4,7 +4,7 @@ import { store, save, toggleFavourite } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { waveHeader } from '../ui/art.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
-import { button, iconButton, checkChip, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
+import { drawn, button, iconButton, checkChip, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
 
 const FILTERS = {
   barre: ['No barre chords', (v) => !v.level.barres.length],
@@ -76,7 +76,7 @@ export function songsScreen() {
     <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
     <div class="lib-tools">
       <div class="lib-row"><div class="plays" role="group" aria-label="Instruments">${GUITAR_UKULELE.map(([k, t]) => checkChip(k, t, plays().includes(k), { 'data-plays': k })).join('')}</div>${levelPicker(L.level ?? 0)}</div>
-      <div class="lib-row"><input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off">${moreButton()}</div>
+      <div class="lib-row"><label class="search">${drawn('search')}<input class="field" id="q" type="search" placeholder="Search title, artist or chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off"></label>${moreButton()}</div>
       <div class="chips" id="more" ${L.more ? '' : 'hidden'}>${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}</div>
     </div>
     <div class="list-head"><span id="count" class="small" role="status"></span>${select(Object.entries(SORTS).map(([k, [t]]) => [k, t]), L.sort, { id: 'sort', cls: 'sort', 'aria-label': 'Sort by' })}</div>

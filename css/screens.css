@@ -11,12 +11,6 @@
 .lib-row { display: flex; gap: 10px; align-items: center; }
 .lib-row .seg { flex: 1; }
 .lib-row .field { flex: 1; min-width: 0; }
-.level-pick { display: grid; justify-items: center; gap: 2px; flex: none; }
-.level-pick .steps { display: flex; align-items: flex-end; }
-.level-pick button { width: 22px; height: 34px; display: grid; align-items: end; justify-items: center; }
-.level-pick i { width: 12px; height: calc(6px + var(--i) * 4px); border: 2px solid var(--control); border-radius: 3px; }
-.level-pick [aria-pressed=true] i { background: var(--control); }
-.level-pick .small { font-size: .75rem; white-space: nowrap; }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 3px var(--gutter); }
 .chips::-webkit-scrollbar { display: none; }
 .chips .chip { flex: none; }

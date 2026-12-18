@@ -21,7 +21,7 @@ export function addScreen(id) {
   app.innerHTML = `${topBar(old ? 'Edit song' : 'Add song', old ? { back: `#song/${id}`, label: 'Back to the song' } : {})}
   <main class="scroll"><form class="form" novalidate>
     ${old && !old.mine ? '<p>Paste just the words, or a sheet with chords. Picky puts its own chords and timing on them. It stays on this phone.</p>' : ''}
-    ${button(old ? 'Paste words' : 'Paste chord sheet', { id: 'paste' })}
+    ${button(old ? 'Paste words' : 'Paste chord sheet', { id: 'paste', icon: 'songs' })}
     <label>${old ? 'Words, with or without chords' : 'Chords and words'}<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old && !chartOnly ? stripHead(old.source) : '')}</textarea></label>
     <p class="small" id="found" role="status"></p>
     ${old ? `<div id="whose" hidden><p class="small">Whose chords?</p>${segmented('whose', [['picky', 'Keep Picky\'s chords'], ['sheet', 'Use the pasted ones']], 'picky', 'Whose chords')}</div>` : ''}

@@ -68,6 +68,8 @@ No build step and no framework. Every piece of interface has one home, and scree
 
 - Use an existing component before writing HTML in a screen. If two screens need it, it belongs in `components.js`.
 - No colours outside `tokens.css` and `chords.css`, apart from fixed ink on fixed light or yellow.
+- Icons are the drawn ones in `components.js` (`drawn(name)`), never a new inline SVG or a text symbol. Give a button its icon with `button(text, { icon })`; guitar and ukulele always carry theirs through `GUITAR_UKULELE`.
+- Difficulty is always the neck from `levelTag`; the library filter `levelPicker` is the same neck with tappable frets.
 - `sw.js` is the offline copy: add new files to its list.
 - The song screen stays calm. Colour there belongs to the chords.
 

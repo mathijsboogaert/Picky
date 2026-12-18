@@ -47,14 +47,12 @@ select option { background: var(--raised); color: var(--ink); }
 /* Labels */
 .level { display: inline-flex; align-items: center; gap: 7px; font: 600 .8125rem/1 var(--font-text); white-space: nowrap; }
 .neck { display: flex; background: var(--board); border-radius: 3px; height: 15px; }
-.neck i { width: 11px; display: grid; place-items: center; }
-.neck i + i { border-left: 1.5px solid var(--inlay-off); }
-.neck i::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--inlay-off); }
-.neck i.on::after { width: 8px; height: 8px; background: var(--inlay); }
+.neck > * { width: 11px; display: grid; place-items: center; }
+.neck > * + * { border-left: 1.5px solid var(--inlay-off); }
+.neck > *::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--inlay-off); }
+.neck > .on::after { width: 8px; height: 8px; background: var(--inlay); }
 .capo { display: inline-flex; align-items: center; gap: 6px; font: 700 .8125rem/1 var(--font-text); background: var(--capo); color: var(--on-capo); border-radius: var(--r-chip); padding: 6px 10px 6px 8px; white-space: nowrap; }
-.capo svg { width: 16px; height: 16px; }
-.capo path { stroke: currentColor; stroke-width: 1.6; }
-.capo rect { fill: currentColor; }
+.capo svg { width: 18px; height: 18px; }
 
 /* Top bar */
 .bar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; min-height: 56px; flex: none; }
@@ -148,3 +146,20 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .tab-drawing .name { text-anchor: start; }
 .row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .chip[aria-expanded=true] { border-color: var(--ink); border-width: 2px; }
+
+/* Drawn icons: 26px on their own, 20px next to words. The printed colour only sits on light ground. */
+.btn.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn svg.drawn, .seg svg.drawn { width: 20px; height: 20px; flex: none; }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn.main .print, .seg [aria-pressed=true] .print, .chip[aria-pressed=true]:not(.check) .print { display: none; }
+/* The level picker is the level neck, bigger, every fret a button. */
+.level-pick { flex: none; display: grid; justify-items: center; gap: 3px; margin-left: auto; }
+.level-pick .neck { height: 26px; border-radius: 5px; }
+.level-pick .neck > * { width: 19px; }
+.level-pick .neck > *::after { width: 6px; height: 6px; }
+.level-pick .neck > .on::after { width: 12px; height: 12px; }
+.level-pick > span:last-child { font-size: .75rem; color: var(--muted); }
+/* Search field with its icon inside. */
+.search { position: relative; flex: 1; min-width: 0; display: block; }
+.search svg { position: absolute; left: 12px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); pointer-events: none; }
+.search .field { width: 100%; padding-left: 40px; }

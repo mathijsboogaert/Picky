@@ -14,7 +14,7 @@ export function chordPanel(name, inst, changed = () => {}) {
     const panel = sheet.open(name, `<div class="big-shape">
       <div class="ways">${iconButton('back', 'Previous way to play it', { id: 'prev', disabled: ways.length < 2 })}${chordDiagram(name, inst, ways[at])}${iconButton('next', 'Next way to play it', { id: 'next', disabled: ways.length < 2 })}</div>
       <p class="small" role="status">${at === 0 ? 'The usual way' : 'Your way'}, ${at + 1} of ${ways.length}</p>${easier}
-      ${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned' })}
+      ${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned', icon: 'learned' })}
       <p class="small">Both count for every song. Change them any time.</p></div>`);
     onTap(panel, {
       '#prev': () => turn(-1),

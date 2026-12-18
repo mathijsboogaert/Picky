@@ -20,19 +20,25 @@ const ICONS = {
   ukulele: ['green', '<circle cx="9" cy="16" r="5"/>', '<path d="M8.6 10.6 Q12.8 10.2 13.2 14 Q13.8 15.6 14 17.4 Q13.6 21 9.2 21 Q4.4 20.8 4.4 16.6 Q4.4 14.6 5.2 13.6 Q5.6 10.9 8.6 10.6Z"/><path d="M10.4 13.4 Q15 8.6 19.2 4.4"/><path d="M17.6 3.2 Q20 3.6 20.8 6"/><circle cx="9.2" cy="16.4" r="1.3"/>'],
   learned: ['green', '<path d="M12 2.5l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 16.9l-5.6 3 1.1-6.3L2.9 9.2l6.3-.9z"/>', '<path d="M7.4 12.6 Q9.4 14.4 10.8 16.2 Q14 10.6 17.6 6.8"/>'],
   share: ['mustard', '<rect x="5" y="10" width="14" height="11"/>', '<path d="M8.4 10.2 Q5.2 10 4.8 10.6 Q4.4 16 5 20.6 Q12 21.2 19 20.5 Q19.4 15.6 19 10.4 Q17.6 9.9 15.6 10.1"/><path d="M12.1 15 Q11.8 9 12.2 3.4M8.6 6.6 Q10.6 4.8 12.2 3.2 Q14 5 15.6 6.8"/>'],
+  follow: ['orange', '<path d="M7 10a5.5 5.5 0 1 1 9 4.4c-1.4 1-1.8 2.2-2.2 3.8A3 3 0 0 1 8 18"/>', '<path d="M6.6 9.6 Q6.6 3.6 12.3 3.6 Q17.8 3.8 17.7 9.8 Q17.4 13 15.2 14.6 Q13.9 15.8 13.6 18.2 Q12.8 21 10.2 20.6 Q8.2 20.2 7.8 18.4"/><path d="M10 10.2 Q10 7.4 12.2 7.3 Q14.4 7.4 14.3 9.6"/>'],
+  auto: ['cobalt', '<rect x="9" y="2" width="6" height="20"/>', '<path d="M6.4 6.6 Q9.4 9.6 12 12 Q14.8 9.4 17.6 6.4M6.3 12.6 Q9.2 15.6 12.1 18.2 Q15 15.4 17.7 12.4"/>'],
+  capo: ['olive', '<rect x="3" y="9" width="18" height="6"/>', '<path d="M2.8 9.4 Q12 8.6 21.2 9.2 Q21.6 12 21.1 14.8 Q12 15.4 2.9 14.7 Q2.4 12 2.8 9.4Z"/><path d="M6.4 3.4 Q6.2 12 6.6 20.6M10.2 3.6 Q10.4 12 10.1 20.5M14 3.4 Q13.7 12 14.1 20.6M17.8 3.6 Q18 12 17.6 20.4"/>'],
+  pick: ['orange', '<path d="M4 6c5-3.5 11-3.5 16 0-1 6-4 11-8 14-4-3-7-8-8-14z"/>', '<path d="M4.2 5.8 Q12 0.8 19.8 5.7 Q18.6 13.8 12.1 20.3 Q5.4 14 4.2 5.8Z"/>'],
+  search: ['cobalt', '<circle cx="10.5" cy="10.5" r="6.5"/>', '<path d="M10.4 3.6 Q17.4 3.8 17.2 10.6 Q17 17.4 10.2 17.2 Q3.6 16.8 3.7 10.2 Q4 4 9.2 3.7"/><path d="M15.4 15.6 Q18 18 20.6 20.7"/>'],
 };
 export const drawn = (name) => { const [ink, print, line] = ICONS[name]; return `<svg class="drawn" viewBox="0 0 24 24" aria-hidden="true"><g class="print" style="fill:var(--print-${ink})" transform="translate(1.4 1.4)">${print}</g><g class="line">${line}</g></svg>`; };
 const attrs = (o) => Object.entries(o).filter(([, v]) => v !== false && v !== undefined && v !== null).map(([k, v]) => (v === true ? k : `${k}="${esc(v)}"`)).join(' ');
 // A link when it has an href, otherwise a button.
 const tap = (cls, inner, rest) => (rest.href ? `<a class="${cls}" ${attrs(rest)}>${inner}</a>` : `<button type="button" class="${cls}" ${attrs(rest)}>${inner}</button>`);
 
-// style: main, plain, quiet or danger
-export const button = (text, { style = 'plain', ...rest } = {}) => tap(`btn ${style}`, esc(text), rest);
+// style: main, plain, quiet or danger. icon: a drawn icon before the text.
+export const button = (text, { style = 'plain', icon = '', ...rest } = {}) => tap(`btn ${style}${icon ? ' with-icon' : ''}`, `${icon ? drawn(icon) : ''}${esc(text)}`, rest);
 export const iconButton = (name, label, { solid = false, ...rest } = {}) => tap(`icon ${solid ? 'solid' : ''}`, drawn(name), { 'aria-label': label, ...rest });
 export const toggle = (text, on, rest = {}) => tap('chip', esc(text), { 'aria-pressed': String(!!on), ...rest });
 export const favouriteButton = (id, on, title) => iconButton('heart', `Favourite: ${title}`, { 'data-fav': id, 'aria-pressed': String(on) });
 export const select = (options, value, { cls = 'chip', ...rest } = {}) => `<select class="${cls}" ${attrs(rest)}>${options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-export const segmented = (name, options, value, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, t]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${t}</button>`).join('')}</div>`;
+// options: [value, text, icon?]
+export const segmented = (name, options, value, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, t, icon]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${icon ? drawn(icon) : ''}${t}</button>`).join('')}</div>`;
 export const pressOne = (pressed, all) => all.forEach((b) => b.setAttribute('aria-pressed', b === pressed));
 export function stepper(name, value, lo, hi, label, text = value) {
   const side = (d, sign, end) => `<button type="button" data-step="${name}" data-d="${d}" aria-label="${label} ${d < 0 ? 'down' : 'up'}" ${end ? 'disabled' : ''}>${sign}</button>`;
@@ -41,15 +47,19 @@ export function stepper(name, value, lo, hi, label, text = value) {
 export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
 // A chip with a drawn icon that is on or off by itself, like a checkbox.
 export const checkChip = (name, text, on, rest = {}) => tap('chip check', `${drawn(name)}${esc(text)}`, { 'aria-pressed': String(!!on), ...rest });
-export const GUITAR_UKULELE = [['guitar', 'Guitar'], ['ukulele', 'Ukulele']];
+// Guitar and ukulele always show their drawn icon, wherever they can be chosen.
+export const GUITAR_UKULELE = [['guitar', 'Guitar', 'guitar'], ['ukulele', 'Ukulele', 'ukulele']];
 
 // ---------- Labels ----------
 
 export const LEVELS = ['', 'Very easy', 'Easy', 'Medium', 'Hard', 'Very hard'];
 // Songs up to a level: five steps that fill up to the chosen one. 0 is any level.
-export const levelPicker = (max) => `<div class="level-pick" role="group" aria-label="Level, up to"><span class="steps">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-level="${i}" aria-pressed="${i <= max}" aria-label="Up to ${LEVELS[i]}"><i style="--i:${i}"></i></button>`).join('')}</span><span class="small" aria-live="polite">${max ? `Up to ${LEVELS[max].toLowerCase()}` : 'Any level'}</span></div>`;
-export const levelTag = (n) => `<span class="level"><span class="neck" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>${LEVELS[n]}</span>`;
-export const capoTag = (n) => (n ? `<span class="capo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 0v16M6.2 0v16M9.8 0v16M13.5 0v16"/><rect y="5" width="16" height="6" rx="2"/></svg>Capo ${n}</span>` : '');
+// Difficulty is always the same small neck: five frets, the inlay dots filled up to the level.
+const neck = (n, cell = (i, on) => `<i class="${on ? 'on' : ''}"></i>`) => `<span class="neck">${[1, 2, 3, 4, 5].map((i) => cell(i, i <= n)).join('')}</span>`;
+export const levelTag = (n) => `<span class="level">${neck(n).replace('class="neck"', 'class="neck" aria-hidden="true"')}${LEVELS[n]}</span>`;
+// The same neck, each fret a button: songs up to that level. 0 is any level.
+export const levelPicker = (max) => `<div class="level level-pick" role="group" aria-label="Level, up to">${neck(max, (i, on) => `<button type="button" class="${on ? 'on' : ''}" data-level="${i}" aria-pressed="${on}" aria-label="Up to ${LEVELS[i]}"></button>`)}<span aria-live="polite">${max ? `Up to ${LEVELS[max].toLowerCase()}` : 'Any level'}</span></div>`;
+export const capoTag = (n) => (n ? `<span class="capo">${drawn('capo')}Capo ${n}</span>` : '');
 
 // ---------- Layout ----------
 
