@@ -3,7 +3,7 @@ import { $, onTap } from '../ui/dom.js';
 import { store, save, prefs } from '../store.js';
 import { isShipped, soundsLike, findSong } from '../songs.js';
 import { shareSong } from '../share.js';
-import { coverOf, coverHidden, coverChoices, nextCover, hideCover } from '../covers.js';
+import { coverOf, coverHidden, coverChoices, coverStatus, nextCover, hideCover, retryCover, ownCover, dropOwnCover } from '../covers.js';
 import { transposeChord, easiestCapo } from '../music.js';
 import { button, select, segmented, stepper, settingRow, sheet, plainArrow, countLabel, pickLabel, GUITAR_UKULELE } from '../ui/components.js';
 
@@ -58,7 +58,7 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
       settingRow('Change key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
       v.inst === 'guitar' ? settingRow('Make it easier', best === v.capo ? 'Already the easiest' : `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier', disabled: best === v.capo })) : '',
-      settingRow('Album cover', coverHidden(id) ? 'Hidden' : coverOf(id) ? `${coverOf(id).album || 'From Apple Music'}. Tap it to listen.` : 'Not found yet', `<div class="row-buttons">${coverChoices(id) > 1 && !coverHidden(id) ? button('Another', { id: 'cover-next' }) : ''}${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
+      settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : coverChoices(id) > 1 && !coverHidden(id) ? button('Another', { id: 'cover-next' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
       settingRow('Words', 'Paste a version with lyrics, or change this one', button('Edit', { href: `#words/${id}` })),
       settingRow('Share with a friend', '<span id="share-note">Sends the song with your words, strumming and timing</span>', button('Share', { id: 'share' })),
@@ -85,6 +85,8 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       }, `[data-step="${b.dataset.step}"][data-d="${b.dataset.d}"]`),
       '#share': async () => { $('#share-note').textContent = await shareSong(findSong(id).source, v.meta.title); },
       '#cover-next': () => apply(() => nextCover(id)),
+      '#cover-drop': () => apply(() => dropOwnCover(id)),
+      '#cover-retry': async () => { $('#cover-note').textContent = 'Looking it up'; await retryCover(view()); redraw(); open(); },
       '#cover-hide': () => apply(() => hideCover(id, !coverHidden(id))),
       '#original': () => apply(() => { delete p.steps; delete p.capo; }),
       '#easier': () => apply(() => { p.steps = v.steps + v.capo - best; p.capo = best; }),
@@ -94,6 +96,11 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
         save();
         location.hash = '#songs';
       },
+    });
+    $('#cover-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try { await ownCover(id, file); redraw(); open(); } catch { $('#cover-note').textContent = 'That file is not a picture.'; }
     });
     $('#pattern')?.addEventListener('change', (e) => apply(() => { if (shown() === 'pick') p.pick = { ...p.pick, [v.inst]: e.target.value }; else p.strum = e.target.value; }, '#pattern'));
   }

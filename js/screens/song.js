@@ -114,6 +114,7 @@ export function songScreen(id) {
       if (!coverHidden(id)) findCover(v).then((found) => { if (found && !player.playing) { shownMode = null; drawState(); } });
       return '';
     }
+    if (!c.url) return `<span class="cover-link">${coverArt(c)}</span>`;
     return `<a class="cover-link" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music${c.album ? `, from ${esc(c.album)}` : ''}">${coverArt(c)}</a>`;
   }
 

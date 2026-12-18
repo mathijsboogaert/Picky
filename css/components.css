@@ -132,5 +132,5 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .tab-drawing text { fill: var(--sheet); font: 800 10px var(--font-text); text-anchor: middle; }
 .tab-drawing .name, .tab-drawing .mark { fill: var(--muted); font-weight: 700; }
 .tab-drawing .name { text-anchor: start; }
-.row-buttons { display: flex; gap: 8px; }
+.row-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .chip[aria-expanded=true] { border-color: var(--ink); border-width: 2px; }
