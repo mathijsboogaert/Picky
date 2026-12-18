@@ -18,6 +18,10 @@ const TUNING = {
   leanMax: 0.15,
   unheard: 2, // evidence multiplier until the current chord has been heard
   stale: 2.5, // evidence multiplier without a fresh strum
+  heardFor: 0.35, // seconds one song chord must clearly win to count as played
+  clear: 0.03, // how much it must beat every other chord of the song
+  ahead: 16, // how many chord changes ahead a pattern may be found
+  behind: 3, // and how many back
 };
 
 const norm = (v) => {
@@ -62,6 +66,8 @@ export class Follower {
   #t;
   #start;
   #index = 0;
+  #runs = [];
+  #keys = [];
 
   constructor({ chords, secondsPerChord = 2.5, tuning = {} }) {
     this.#t = { ...TUNING, ...tuning };
@@ -70,6 +76,9 @@ export class Follower {
       const pcs = [...new Set(c.pcs.map((p) => ((p % 12) + 12) % 12))].sort((a, b) => a - b);
       return { key: pcs.join(), root: ((c.root % 12) + 12) % 12, tpl: template(pcs, c.root) };
     });
+    // The song as a list of changes: equal chords in a row are one run.
+    this.#chords.forEach((c, i) => { if (this.#runs.at(-1)?.key !== c.key) this.#runs.push({ key: c.key, first: i }); });
+    this.#keys = [...new Map(this.#chords.map((c) => [c.key, c])).values()];
     this.reset();
   }
 
@@ -91,6 +100,7 @@ export class Follower {
     this.tonal = 0;
     this.last = null;
     this.prevRaw = null;
+    this.heard = [];
     this.#arrive(0, null, false);
   }
 
@@ -143,6 +153,8 @@ export class Follower {
     const s = norm(this.smooth);
 
     const fit = dot(s, cur.tpl);
+    const found = this.#listen(s, time, dt);
+    if (found !== null) return this.#move(found, time, s, fit);
     const triads = TRIADS.map((q) => dot(s, q.tpl));
     // Best triad on another root. A full A where the song says A5 is fine.
     const rival = (root) => triads.reduce((m, v, i) => (TRIADS[i].root === root ? m : Math.max(m, v)), 0);
@@ -222,6 +234,37 @@ export class Follower {
     this.known = true;
     this.onsetAt = onsetAt;
     return { index: to, moved: true, hearing: true, confidence: clamp((fit - 0.5) * 2, 0, 1) };
+  }
+
+  // Which chord of the song is this, wherever we are? Once the last three
+  // chords he played appear in that order in the song, his place is found.
+  #listen(s, time, dt) {
+    const t = this.#t;
+    let best = null;
+    let second = 0;
+    for (const c of this.#keys) {
+      const f = dot(s, c.tpl);
+      if (!best || f > best.f) { second = best?.f ?? 0; best = { c, f }; } else second = Math.max(second, f);
+    }
+    const sure = best && best.f > t.minFit && best.f - second > t.clear ? best.c.key : null;
+    const h = (this.hearingNow ??= { key: null, for: 0 });
+    if (sure === h.key) h.for += dt;
+    else Object.assign(h, { key: sure, for: 0 });
+    if (!sure || h.for < t.heardFor || this.heard.at(-1) === sure) return null;
+    this.heard = [...this.heard, sure].slice(-3);
+    if (this.heard.length < 3) return null;
+
+    const here = this.#runs.findLastIndex((r) => r.first <= this.#index);
+    if (this.#runs[here].key === sure) return null; // already where he is
+    const fits = (j) => this.heard.every((k, n) => this.#runs[j + n]?.key === k);
+    let to = null;
+    for (let d = 0; d <= Math.max(t.ahead, t.behind) && to === null; d++) {
+      if (d <= t.ahead && fits(here - 1 + d)) to = here + 1 + d;
+      else if (d && d <= t.behind && fits(here - 1 - d)) to = here + 1 - d;
+    }
+    if (to === null || to === here || !this.#runs[to]) return null;
+    this.heard = [];
+    return this.#runs[to].first;
   }
 
   #nextRun() {

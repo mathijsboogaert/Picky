@@ -39,30 +39,42 @@ export function tunerScreen() {
   app.innerHTML = `${topBar('Tuner')}<main class="tuner">
     <div class="pick-strings">${segmented('inst', GUITAR_UKULELE, null, 'Instrument')}<div id="low" hidden>${segmented('low', [['no', 'High G'], ['yes', 'Low G']], null, 'G string')}</div></div>
     <div class="reading"><b id="note"></b><div><p id="word" role="status"></p><p class="small" id="tip"></p></div></div>
-    <div class="one-string">${illustration('tuner')}<svg viewBox="0 0 390 300" preserveAspectRatio="none" aria-hidden="true"></svg><span class="side low">Too low</span><span class="side high">Too high</span></div>
+    <div class="one-string">${illustration('tuner')}<svg viewBox="0 0 390 300" aria-hidden="true"></svg><span class="side low">Too low</span><span class="side high">Too high</span></div>
     <div class="pegs" id="pegs"></div>
     <div class="foot">${button('Start tuner', { style: 'main', id: 'listen' })}</div></main>`;
 
   // ---------- Drawing ----------
 
+  // Where a number of cents sits across the field: 3 units per cent.
+  const across = (c) => 195 + Math.max(-160, Math.min(160, c * 3));
+  const scale = () => [-50, -25, 0, 25, 50].map((c) => `<path class="tick" d="M${across(c)} 268v12"/>${c ? `<text class="tick-label" x="${across(c)}" y="296">${c > 0 ? `+${c}` : c}</text>` : ''}`).join('')
+    + `<rect class="zone" x="${across(-IN_TUNE)}" y="262" width="${across(IN_TUNE) - across(-IN_TUNE)}" height="22" rx="3"/>`;
+
+  // One string. Out of tune it bends towards the side it is off, with the note
+  // in a dot at the bend. In tune the field goes green.
   function drawString() {
-    const tuned = cents !== null && Math.abs(cents) <= IN_TUNE;
-    const straight = 'M195 0V300';
     if (phase === 'strum') return [-75, -45, -15, 15, 45, 75].map((x) => `<path d="M${195 + x} 0V300" stroke-width="5"/>`).join('');
     const width = strings[current]?.width ?? 9;
-    if (cents === null || tuned) return `<path class="${tuned ? 'tuned' : ''}" d="${straight}" stroke-width="${tuned ? width + 5 : width}"/>`;
-    // The last cents matter most, so they bend the string the most.
-    const push = 195 + Math.sign(cents) * Math.min(190, 26 + 15 * Math.sqrt(Math.abs(cents)));
-    const bow = `M195 0C${push} 99 ${push} 201 195 300`;
-    return `<path class="gap" d="${bow}Z"/><path class="target" d="${straight}"/><path class="bent" d="${bow}" stroke-width="${width}"/>`;
+    const name = strings[current]?.name ?? '';
+    if (phase !== 'string') return '<path d="M195 -400V700" stroke-width="9"/>';
+    if (cents === null) return `<path class="target" d="M195 -400V700"/><path d="M195 -400V700" stroke-width="${width}"/>${scale()}`;
+    const tuned = Math.abs(cents) <= IN_TUNE;
+    const x = across(cents);
+    const off = Math.round(cents);
+    const dot = `<circle class="note-dot" cx="${x}" cy="130" r="44"/><text class="note-name" x="${x}" y="134">${name}</text><text class="cents" x="${x}" y="155">${off > 0 ? `+${off}` : off}</text>`;
+    if (tuned) return `<rect class="in-tune" x="-400" y="-400" width="1190" height="1100"/><path class="tuned" d="M195 -400V700" stroke-width="${width + 4}"/>${scale()}<circle class="note-dot tuned-dot" cx="195" cy="130" r="44"/><path class="check" d="M176 131l13 13 24-27"/>`;
+    const pull = 195 + (x - 195) / 0.75;
+    const bow = `M195 -400V-100C${pull} 40 ${pull} 220 195 400V700`;
+    const turn = off < 0 ? `<path class="turn" d="M${x + 62} 108a26 26 0 1 1 0 44"/><path class="turn-head" d="M${x + 62} 152l-9 -9 3 13Z"/>` : `<path class="turn" d="M${x - 62} 108a26 26 0 1 0 0 44"/><path class="turn-head" d="M${x - 62} 152l9 -9 -3 13Z"/>`;
+    return `<path class="target" d="M195 -400V700"/><path class="bent" d="${bow}" stroke-width="${width}"/>${scale()}<path class="pointer" d="M${x} 262V284"/>${dot}${Math.abs(off) <= FAR ? turn : ''}`;
   }
 
   function draw([word, tip]) {
     const tuned = cents !== null && Math.abs(cents) <= IN_TUNE;
     if ($('#word').textContent !== word) $('#word').textContent = word;
     $('#tip').textContent = tip;
-    $('#note').textContent = phase === 'string' ? strings[current].name : '';
-    $('#note').hidden = phase !== 'string';
+    $('#note').textContent = phase === 'string' && cents === null ? strings[current].name : '';
+    $('#note').hidden = phase !== 'string' || cents !== null;
     $('.reading').classList.toggle('tuned', tuned);
     $('.tuner').dataset.phase = phase;
     $('.side.low').classList.toggle('on', cents !== null && cents < -IN_TUNE);

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Follower } from '../js/follow.js';
-import { CASES, prepare, summary, moves } from './harness.js';
+import { CASES, prepare, summary, moves, frames } from './harness.js';
 import { entry, rng, pink, scaleTo, voice, perform } from './synth.js';
 
 const SEEDS = [3001, 3002, 3003, 3004]; // never used for tuning
@@ -101,4 +101,33 @@ test('skips one chord only after a longer hold', () => {
   const at = r.findIndex((q) => q.moved);
   assert.equal(f.index, 2);
   assert.ok(at / 15 >= 0.55, `after ${(at / 15).toFixed(2)} s`);
+});
+
+// He is somewhere else than the follower thinks. Three chords in a row that
+// match the song are enough to find him again.
+const PROGRESSION = ['G', 'D', 'Em', 'C', 'A', 'Bm', 'F#m', 'E', 'G', 'D', 'Em', 'C'];
+test('finds his place again after three matching chords (clean frames)', () => {
+  const f = new Follower({ chords: PROGRESSION.map((n) => entry(n)) });
+  let t = 0;
+  for (const name of ['A', 'Bm', 'F#m', 'E']) { feed(f, name, t, t + 2); t += 2; }
+  assert.equal(f.index, 7);
+});
+test('finds his place again after three matching chords (played)', () => {
+  let found = 0;
+  for (const seed of SEEDS) {
+    const list = ['A', 'Bm', 'F#m', 'E', 'G', 'D'].map((name) => ({ name, dur: 2 }));
+    const { audio } = perform(list, { seed });
+    const f = new Follower({ chords: PROGRESSION.map((n) => entry(n)) });
+    let index = 0;
+    for (const fr of frames({ audio, sr })) index = f.push(fr).index;
+    if (index >= 8 && index <= 9) found++;
+  }
+  assert.ok(found >= 3, `found ${found} of ${SEEDS.length}`);
+});
+test('a repeated pattern does not pull him back or far ahead', () => {
+  const f = new Follower({ chords: PROGRESSION.map((n) => entry(n)) });
+  f.jump(8);
+  let t = 0;
+  for (const name of ['G', 'D', 'Em']) { feed(f, name, t, t + 2); t += 2; }
+  assert.equal(f.index, 10);
 });
