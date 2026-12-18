@@ -49,23 +49,29 @@ function barLine(line, events, li, play, time, withCount) {
     if (!texts[n - 1] && texts[n].trim()) { texts[n - 1] = texts[n]; texts[n] = ''; }
   }
   const words = new Map(events.map(({ i }, n) => [i, texts[n]]));
+  // Picking fits two bars on a row, so more notes are in view.
+  const width = pick ? size * 2 : size;
   const rows = [];
-  for (let k = 0; k < cells.length; k += size) {
-    const bar = cells.slice(k, k + size);
+  for (let k = 0; k < cells.length; k += width) {
+    const bar = cells.slice(k, k + width);
     const starts = bar.map((c, col) => (c.k === 0 ? col : -1)).filter((col) => col >= 0);
     const text = starts.map((col, n) => {
       const said = words.get(bar[col].i)?.trim();
-      return said ? `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? size) + 1}">${esc(said)}</span>` : '';
+      return said ? `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? width) + 1}">${esc(said)}</span>` : '';
     }).join('');
-    const names = pick ? `<div class="bar-row chord-row">${starts.map((col, n) => `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? size) + 1}">${chordTile(bar[col].name)}</span>`).join('')}</div>` : '';
+    const names = pick ? `<div class="bar-row chord-row">${starts.map((col, n) => `<span style="grid-column:${col + 1} / ${(starts[n + 1] ?? width) + 1}">${chordTile(bar[col].name)}</span>`).join('')}</div>` : '';
     rows.push(`${names}<div class="bar-row ${pick ? `strings s${inst === 'ukulele' ? 4 : 6}` : ''}">${bar.map(cell).join('')}</div>${text && !line.bare ? `<div class="bar-row lyrics">${text}</div>` : ''}`);
   }
-  const count = withCount ? `<div class="bar-row count" aria-hidden="true">${pattern.map((_, k) => `<span>${countLabel(k, time)}</span>`).join('')}</div>` : '';
-  return `<div class="line bars ${pick ? 'picking' : ''}" data-l="${li}" style="--slots:${size}">${count}${rows.join('')}</div>`;
+  const count = withCount ? `<div class="bar-row count" aria-hidden="true">${Array.from({ length: width }, (_, k) => `<span>${countLabel(k % size, time)}</span>`).join('')}</div>` : '';
+  return `<div class="line bars ${pick ? 'picking' : ''}" data-l="${li}" style="--slots:${width}">${count}${rows.join('')}</div>`;
 }
 
 // play: { kind: 'strum' or 'pick', pattern, inst }, or null to show plain chords.
+// It can also be a function of the style lines so far ({ view, strum, pick }),
+// for a song that mixes picking and strumming.
 export function sheetMusic({ song, events, play }) {
+  let style = {};
+  const playNow = () => (typeof play === 'function' ? play(style) : play);
   const time = song.meta.time;
   const index = new Map(events.map((event, i) => [`${event.line}.${event.part}`, { event, i }]));
   const eventAt = (li, pi) => index.get(`${li}.${pi}`) ?? null;
@@ -73,6 +79,7 @@ export function sheetMusic({ song, events, play }) {
   return song.lines.map((line, li) => {
     switch (line.type) {
       case 'section': counted = false; return `<h2>${esc(line.text)}</h2>`;
+      case 'style': style = { ...style, [line.key]: line.value }; counted = false; return '';
       case 'note': return `<p class="note">${esc(line.text)}</p>`;
       case 'tab': {
         if (song.lines[li - 1]?.type === 'tab') return '';
@@ -87,8 +94,9 @@ export function sheetMusic({ song, events, play }) {
       }
       default: {
         const own = line.parts.map((_, pi) => eventAt(li, pi)).filter(Boolean);
-        if (!play || !own.length) return wordLine(line, li, eventAt, null);
-        const html = barLine(line, own, li, play, time, !counted);
+        const now = playNow();
+        if (!now || !own.length) return wordLine(line, li, eventAt, null);
+        const html = barLine(line, own, li, now, time, !counted);
         counted = true;
         return html;
       }

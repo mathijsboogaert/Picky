@@ -7,11 +7,13 @@ const META = { t: 'title', st: 'artist', subtitle: 'artist', composer: 'artist' 
 // Returns { meta, lines }. A line is one of:
 //   { type: 'section', text }  { type: 'note', text }  { type: 'tab', text }  { type: 'gap' }
 //   { type: 'rest', beats }  a stretch without guitar
+//   { type: 'style', key, value }  from here on: view, strum or pick (mixing in one song)
 //   { type: 'line', parts: [{ chord, text }], bare }   bare = chords without words
 export function parseSong(source) {
   const meta = {};
   const lines = [];
   let inTab = false;
+  let body = false; // past the title block: view, strum and pick then change the style from there
   for (const raw of source.replace(/\r/g, '').split('\n')) {
     const line = raw.trimEnd();
     if (line.startsWith('#')) continue;
@@ -19,6 +21,8 @@ export function parseSong(source) {
     if (d) {
       const name = d[1].toLowerCase();
       const value = d[2] ?? '';
+      if (name === 'section' || SECTION[name]) body = true;
+      if (body && /^(view|strum|pick)$/.test(name)) { lines.push({ type: 'style', key: name, value }); continue; }
       if (name === 'section') lines.push({ type: 'section', text: value });
       else if (SECTION[name]) lines.push({ type: 'section', text: value.replace(/^label="?(.*?)"?$/, '$1') || SECTION[name] });
       else if (name === 'rest') lines.push({ type: 'rest', beats: Math.max(1, parseFloat(value) || 4) });
@@ -28,6 +32,7 @@ export function parseSong(source) {
       else if (!/^(eo|end_of)/.test(name)) meta[META[name] ?? name] = value;
       continue;
     }
+    if (line.trim()) body = true;
     if (inTab) { lines.push({ type: 'tab', text: line }); continue; }
     if (!line.trim()) { if (lines.length && lines.at(-1).type !== 'gap') lines.push({ type: 'gap' }); continue; }
     lines.push(parseLine(line));
@@ -102,7 +107,7 @@ export function importSheet(source) {
   const text = source.replace(/\r/g, '').replace(/\t/g, '    ').replace(/\u00a0/g, ' ').replace(/\[\/?(?:ch|tab)\]/gi, '');
   if (/^\s*\{[a-z_]+\s*[:}]/im.test(text)) {
     const parsed = parseSong(text);
-    return { meta: parsed.meta, body: text.split('\n').filter((l) => !HEADER_LINE.test(l)).join('\n').trim() };
+    return { meta: parsed.meta, body: stripHead(text) };
   }
   const lines = text.split('\n');
   const out = [];
@@ -228,7 +233,42 @@ export function copyTiming(body, chart) {
 }
 
 // The song without its title block, for the edit box.
-export const stripHead = (source) => source.split('\n').filter((l) => !HEADER_LINE.test(l)).join('\n').trim();
+// Style lines inside the song (a {view: pick} under a section) stay.
+export const stripHead = (source) => {
+  let body = false;
+  return source.split('\n').filter((l) => {
+    if (/^\s*\{\s*(section|sov|soc|sob|start_of)/i.test(l) || (l.trim() && !/^\s*\{/.test(l))) body = true;
+    return body || !HEADER_LINE.test(l);
+  }).join('\n').trim();
+};
+
+// A pasted version gets the strumming and picking of each part of Picky's
+// chart: after every section heading, the style that part has in the chart.
+const STYLE = ['view', 'strum', 'pick'];
+const label = (name) => (name ?? '').toLowerCase().replace(/[^a-z]/g, '');
+export function carryStyles(body, chart) {
+  if (!mixes(chart) || mixes(parseSong(body))) return body;
+  const parts = [];
+  let state = {};
+  for (const l of chart.lines) {
+    if (l.type === 'section') parts.push({ name: label(l.text), state: { ...state } });
+    if (l.type === 'style') { state = { ...state, [l.key]: l.value }; if (parts.length) parts.at(-1).state = { ...state }; }
+  }
+  let from = 0;
+  return body.split('\n').flatMap((line) => {
+    const head = /^\s*\{section:\s*(.*?)\s*\}/.exec(line);
+    if (!head) return [line];
+    const name = label(head[1]);
+    let k = parts.findIndex((p, i) => i >= from && p.name === name);
+    if (k < 0) k = parts.findIndex((p, i) => i >= from && (p.name.startsWith(name) || name.startsWith(p.name)));
+    if (k < 0) return [line];
+    from = k + 1;
+    return [line, ...STYLE.filter((key) => parts[k].state[key]).map((key) => `{${key}: ${parts[k].state[key]}}`)];
+  }).join('\n');
+}
+
+// Does the song change between strumming, picking or chords along the way?
+export const mixes = (song) => song.lines.some((l) => l.type === 'style');
 
 // ---------- Words without chords ----------
 

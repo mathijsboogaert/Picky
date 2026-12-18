@@ -1,0 +1,60 @@
+{title: Somewhere Over the Rainbow}
+{artist: Israel Kamakawiwo'ole}
+{instrument: ukulele}
+{key: C}
+{tempo: 85}
+{time: 4/4}
+{strum: D U D U - U D U}
+{view: strum}
+
+{comment: Draft timing: one bar a chord.}
+
+{section: Intro}
+[C:4] [Em:4] [Am:4] [F:4]
+[C:4] [G:4] [Am:4] [Fadd9:4]
+[F:8]
+
+{section: Ooh}
+[C:4] [Em:4] [F:4] [C:4]
+[F:4] [E7:4] [Am:4] [F:4]
+
+{section: Chorus 1}
+[C:4] [Em:4]
+[F:4] [C:4]
+[F:4] [C:4]
+[G:4] [Am:4] [F:8]
+[C:4] [Em:4]
+[F:4] [C:4]
+[F:4] [C:4]
+[G:4] [Am:4] [F:8]
+
+{section: Verse 1}
+[C:8]
+[G:4] [Am:4] [F:8]
+[C:8]
+[G:8]
+[Am:4] [F:4]
+
+{section: Chorus 2}
+[C:4] [Em:4]
+[F:4] [C:4]
+[F:4] [C:4]
+[G:4] [Am:4] [F:8]
+
+{section: Verse 2}
+[C:8]
+[G:4] [Am:4] [F:8]
+[C:8]
+[G:8]
+[Am:4] [F:4]
+
+{section: Chorus 3}
+[C:4] [Em:4]
+[F:4] [C:4]
+[F:4] [C:4]
+[G:4] [Am:4] [F:8]
+
+{section: Outro}
+[C:4] [Em:4] [F:4] [C:4]
+[F:4] [E7:4] [Am:4] [F:4]
+[C:8]

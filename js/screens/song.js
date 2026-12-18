@@ -2,7 +2,7 @@
 import { $, $$, app, esc, onTap, clamp, say, stayAwake, reducedMotion } from '../ui/dom.js';
 import { store, save, prefs, toggleFavourite, setKnown } from '../store.js';
 import { findSong, view, soundsLike } from '../songs.js';
-import { timeline, parseStrum, parsePick } from '../chordpro.js';
+import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
 import { waveDock } from '../ui/art.js';
@@ -22,10 +22,21 @@ export function songScreen(id) {
   const tempo = () => clamp(parseFloat(v.meta.tempo) || 90, 30, 260);
   const speed = () => p.speed ?? (tempo() > FAST ? 0.6 : 1);
   const pattern = () => parseStrum(p.strum ?? v.meta.strum, v.meta.time);
-  const picking = () => parsePick(p.pick?.[v.inst] ?? (v.inst === (v.meta.instrument === 'ukulele' ? 'ukulele' : v.inst) ? v.meta.pick : null), v.meta.time, v.inst);
-  // How the music is shown: chords above words, strumming or picking in bars.
-  const shown = () => p.show ?? (p.strums ? 'strum' : v.meta.view ?? 'chords');
-  const play = () => ({ chords: null, strum: { kind: 'strum', pattern: pattern() }, pick: { kind: 'pick', pattern: picking(), inst: v.inst } })[shown()] ?? null;
+  // A picking pattern is written for the song's own instrument.
+  const ownPick = (text) => (v.inst === (v.meta.instrument === 'ukulele' ? 'ukulele' : v.inst) ? text : null);
+  const picking = () => parsePick(p.pick?.[v.inst] ?? ownPick(v.meta.pick), v.meta.time, v.inst);
+  // How the music is shown: chords above words, strumming or picking in bars,
+  // or mixed: each part as the song says.
+  const mixed = () => mixes(v.song);
+  const shown = () => { const s = p.show ?? (p.strums ? 'strum' : mixed() ? 'mix' : v.meta.view ?? 'chords'); return s === 'mix' && !mixed() ? 'chords' : s; };
+  const views = () => [['chords', 'Chords'], ['strum', 'Strum'], ['pick', 'Pick'], ...(mixed() ? [['mix', 'Mixed']] : [])];
+  const part = (st) => {
+    const kind = st.view ?? v.meta.view ?? 'strum';
+    if (kind === 'pick') return { kind, pattern: parsePick(ownPick(st.pick) ?? p.pick?.[v.inst] ?? ownPick(v.meta.pick), v.meta.time, v.inst), inst: v.inst };
+    if (kind === 'strum') return { kind, pattern: parseStrum(st.strum ?? p.strum ?? v.meta.strum, v.meta.time) };
+    return null;
+  };
+  const play = () => (shown() === 'mix' ? part : ({ chords: null, strum: { kind: 'strum', pattern: pattern() }, pick: { kind: 'pick', pattern: picking(), inst: v.inst } })[shown()] ?? null);
   const at = (i) => $$(`[data-i="${i}"]`, paper);
 
   // ---------- Drawing ----------
@@ -75,7 +86,7 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts">${levelTag(v.level.level)}${capoTag(v.capo)}${segmented('show', [['chords', 'Chords'], ['strum', 'Strum'], ['pick', 'Pick']], shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="facts">${levelTag(v.level.level)}${capoTag(v.capo)}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
     const asking = mode === 'asking';
     $('#dock').innerHTML = playing
       ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
@@ -140,7 +151,7 @@ export function songScreen(id) {
 
   onTap($('.screen'), {
     '[data-fav]': (b) => b.setAttribute('aria-pressed', toggleFavourite(id)),
-    '#settings': () => songSettings({ id, view: () => v, pattern, picking, shown, redraw: () => { shownMode = null; draw(); } }),
+    '#settings': () => songSettings({ id, view: () => v, pattern, picking, shown, views, redraw: () => { shownMode = null; draw(); } }),
     '[data-show]': (b) => { p.show = b.dataset.show; delete p.strums; save(); shownMode = null; draw(); },
     '#auto': () => start('auto'),
     '#follow': () => start('follow'),

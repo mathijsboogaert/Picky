@@ -1,0 +1,58 @@
+{title: We're Going to Be Friends}
+{artist: The White Stripes}
+{instrument: guitar}
+{key: G}
+{tempo: 97}
+{time: 4/4}
+{strum: D U D U D U D U}
+{view: strum}
+
+{comment: Draft timing: two bars a line. Tell Claude what is off.}
+
+{section: Verse 1}
+[G:8]
+[G:8]
+[C:8]
+[G:8]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]
+
+{section: Verse 2}
+[G:8]
+[G:8]
+[C:8]
+[G:8]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]
+
+{section: Verse 3}
+[G:8]
+[G:8]
+[C:8]
+[G:8]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]
+
+{section: Verse 4}
+[G:8]
+[G:8]
+[C:8]
+[G:8]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]
+
+{section: Bridge}
+[C:4] [G:4]
+[C:4] [G:4]
+[A:8]
+[C:8]
+[D:8]
+
+{section: Verse 5}
+[G:8]
+[G:8]
+[C:8]
+[G:8]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]
+[D:2] [C:2] [G:4]

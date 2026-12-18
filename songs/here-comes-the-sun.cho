@@ -2,6 +2,7 @@
 {artist: The Beatles}
 {instrument: ukulele}
 {key: A}
+{capo: 2}
 {tempo: 129}
 {time: 4/4}
 {meter: 11/8 and 7/8 in the bridge}
@@ -9,88 +10,88 @@
 {pick: 4 3 2 1 2 3 2 1}
 {view: pick}
 
-{comment: Made for picking. Pick the strings of each shape one by one, or strum to learn the changes first.}
+{comment: Capo 2, G shapes, the way the sheet plays it. Picked all the way through.}
 
 {section: Intro}
-[A:8]
-[D:4] [E7:4]
-[A:8]
-[D:4] [E7:4]
+[G:8]
+[C:4] [D:4]
+[G:8]
+[C:4] [D:4]
 
 {section: Chorus}
-[A:8]
-[D:4] [B7:4]
-[A:4]
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4] [E7:8]
+[G:8]
+[C:4] [A:4]
+[G:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4] [D:8]
 
 {section: Verse 1}
-[A:8]
-[D:4] [E7:4]
-[A:8]
-[D:4] [E7:4]
+[G:8]
+[C:4] [D:4]
+[G:8]
+[C:4] [D:4]
 
 {section: Chorus}
-[A:8]
-[D:4] [B7:4]
-[A:4]
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4] [E7:8]
+[G:8]
+[C:4] [A:4]
+[G:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4] [D:8]
 
 {section: Verse 2}
-[A:8]
-[D:4] [E7:4]
-[A:8]
-[D:4] [E7:4]
+[G:8]
+[C:4] [D:4]
+[G:8]
+[C:4] [D:4]
 
 {section: Chorus}
-[A:8]
-[D:4] [B7:4]
-[A:4]
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4] [E7:8]
+[G:8]
+[C:4] [A:4]
+[G:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4] [D:8]
 
 {section: Bridge}
-{comment: Count 11, 8 and 7 short beats. The last time the E7 rings for four bars.}
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:3.5]
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:3.5]
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:3.5]
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:3.5]
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:3.5]
-[C:1.5] [G:1.5] [D:2.5]
-[A:4]
-[E7:16]
+{comment: Count 11, 8 and 7 short beats. The last time the D rings for four bars. Bb is the one barre: play 3211.}
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:3.5]
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:3.5]
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:3.5]
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:3.5]
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:3.5]
+[Bb:1.5] [F:1.5] [C:2.5]
+[G:4]
+[D:16]
 
 {section: Verse 3}
-[A:8]
-[D:4] [E7:4]
-[A:8]
-[D:4] [E7:4]
+[G:8]
+[C:4] [D:4]
+[G:8]
+[C:4] [D:4]
 
 {section: Chorus}
-[A:8]
-[D:4] [B7:4]
-[A:4]
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4] [E7:8]
+[G:8]
+[C:4] [A:4]
+[G:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4] [D:8]
 
 {section: Chorus}
-[A:8]
-[D:4] [B7:4]
-[A:4]
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4] [E7:8]
+[G:8]
+[C:4] [A:4]
+[G:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4] [D:8]
 
 {section: Ending}
-[D:1] [A:1] [Bm:1] [A:1]
-[A:4]
+[C:1] [G:1] [Am:1] [G:1]
+[G:4]

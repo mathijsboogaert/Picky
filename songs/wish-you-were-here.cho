@@ -1,0 +1,66 @@
+{title: Wish You Were Here}
+{artist: Pink Floyd}
+{instrument: guitar}
+{key: G}
+{tempo: 61}
+{time: 4/4}
+{strum: D - D U D - D U}
+{pick: B 3 2+1 - B 3 2+1 -}
+{view: strum}
+
+{comment: The riff parts are picked, the verses strummed. Draft timing.}
+
+{section: Intro}
+{view: pick}
+[Em7:4] [G:4]
+[Em7:4] [G:4]
+[Em7:4] [A7sus4:4]
+[Em7:4] [A7sus4:4]
+[G:4]
+
+{section: Intro again}
+{view: pick}
+[Em7:4] [G:4]
+[Em7:4] [G:4]
+[Em7:4] [A7sus4:4]
+[Em7:4] [A7sus4:4]
+[G:4]
+
+{section: Verse 1}
+{view: strum}
+[C:4] [D/F#:4]
+[Am/E:4] [G:4]
+[D/F#:4] [C:4]
+[Am:4] [G:4]
+
+{section: Verse 2}
+{view: strum}
+[C:4] [D/F#:4]
+[Am/E:4] [G:4]
+[D/F#:4] [C:4]
+[Am:4] [G:4]
+
+{section: Instrumental}
+{view: pick}
+[Em7:4] [G:4] [Em7:4] [G:4]
+[Em7:4] [A7sus4:4] [Em7:4] [A7sus4:4]
+[G:4]
+
+{section: Verse 3}
+{view: strum}
+[C:4] [D/F#:4]
+[Am/E:4] [G:4]
+[D/F#:4] [C:4]
+[Am:4] [G:4]
+
+{section: Instrumental}
+{view: pick}
+[Em7:4] [G:4] [Em7:4] [G:4]
+[Em7:4] [A7sus4:4] [Em7:4] [A7sus4:4]
+[G:4] [G:4]
+
+{section: Outro}
+{view: pick}
+[Em7:4] [G:4] [Em7:4] [G:4]
+[Em7:4] [A7sus4:4] [Em7:4] [A7sus4:4]
+[G:4] [G:4]

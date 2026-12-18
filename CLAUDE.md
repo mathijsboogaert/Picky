@@ -33,6 +33,8 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 - Chords are the shapes he plays. With capo 2, a G shape sounds like A.
 - Write every repeat out. Never "Chorus x2": follow mode needs the real order.
 - Follow mode hears one chord per `[ ]`. When a chord lasts several lines, repeat it at the start of each line so the page keeps moving.
+- To mix picking and strumming, put `{view: pick}` or `{view: strum}` under a section heading, with its own `{pick: ...}` or `{strum: ...}` if needed. It holds until the next one. The song then opens in Mixed. A pasted version with words gets the same per-section styles.
+- Pick the default view from how the song is really played: picked riffs `pick`, strummed parts `strum`.
 - A song that changes time signature gets `{meter: ...}`, which skips the whole bars check.
 - Check chords against more than one source and say when versions disagree.
 

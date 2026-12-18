@@ -27,13 +27,14 @@ const NEXT_SLOT = { D: 'U', U: '-', '-': 'D' };
 const SLOT_NAME = { D: 'down', U: 'up', '-': 'rest' };
 
 // view() gives the song as it is now, redraw() applies a change.
-export function songSettings({ id, view, pattern, picking, shown, redraw }) {
+export function songSettings({ id, view, pattern, picking, shown, views, redraw }) {
   const p = prefs(id);
 
   // The pattern of the chosen view, as tappable slots and a list of presets.
   function patternRows(v) {
     const kind = shown();
     if (kind === 'chords') return '';
+    if (kind === 'mix') return settingRow('Mixed', 'Each part is strummed or picked the way the song is played. Choose Strum or Pick to set your own pattern for the whole song.', '');
     const pick = kind === 'pick';
     const slots = pick ? picking() : pattern();
     const now = slots.join(' ');
@@ -51,7 +52,7 @@ export function songSettings({ id, view, pattern, picking, shown, redraw }) {
     const changed = v.steps || v.capo !== v.baseCapo;
     const panel = sheet.open('Song settings', [
       settingRow('Play it on', '', segmented('inst', GUITAR_UKULELE, v.inst, 'Instrument')),
-      settingRow('Show', '', segmented('show', [['chords', 'Chords'], ['strum', 'Strum'], ['pick', 'Pick']], shown(), 'Show')),
+      settingRow('Show', '', segmented('show', views(), shown(), 'Show')),
       patternRows(v),
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
       settingRow('Change key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),

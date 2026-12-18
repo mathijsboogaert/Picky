@@ -2,7 +2,7 @@
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore } from '../store.js';
 import { findSong, load } from '../songs.js';
-import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords, keepChartChords } from '../chordpro.js';
+import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords, keepChartChords, carryStyles } from '../chordpro.js';
 import { isShared, unwrap } from '../share.js';
 import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
 
@@ -111,8 +111,8 @@ export function addScreen(id) {
     if (!title) { fail('Add a title.', $('#title')); return; }
     const saved = keep(toChordPro({
       title, artist: $('#artist').value.trim(), instrument: inst, capo: whose === 'picky' && fitted ? m.capo : +$('#capo').value || '', tempo: $('#tempo').value.trim(),
-      key: whose === 'picky' && fitted ? m.key : meta.key ?? m.key, time: meta.time ?? m.time, strum: meta.strum ?? m.strum, level: m.level,
-      body: !old ? body : whose === 'picky' && fitted ? fitted.body : copyTiming(body, old.song),
+      key: whose === 'picky' && fitted ? m.key : meta.key ?? m.key, time: meta.time ?? m.time, strum: meta.strum ?? m.strum, pick: meta.pick ?? (old ? m.pick : undefined), view: meta.view ?? (old ? m.view : undefined), level: m.level,
+      body: !old ? body : carryStyles(whose === 'picky' && fitted ? fitted.body : copyTiming(body, old.song), old.song),
     }), title);
     if (!saved) { fail('Phone full. Song not saved.'); return; }
     navigator.storage?.persist?.().catch(() => {});

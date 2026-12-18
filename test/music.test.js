@@ -101,3 +101,18 @@ test('a pasted sheet places the chart chords and keeps their timing', async () =
   assert.match(keepChartChords(imp('D        G\nred boat on the water').body, intro).body, /^\{section: Intro\}\n\[D:4\]\n\[D:4\]\n\n\[D:4\]red/);
   assert.match(keepChartChords(imp('[Verse 2]\nD        G\nred boat on the water').body, intro).body, /\{section: Verse 1\}\n\[D:4\] \[G:4\]\n\n\{section: Verse 2\}\n\[D:4\]red/);
 });
+
+test('style lines under a section mix picking and strumming', async () => {
+  const { parseSong, mixes, carryStyles, stripHead } = await import('../js/chordpro.js');
+  const src = '{title: T}\n{view: strum}\n{pick: B 3 2 1}\n\n{section: Intro}\n{view: pick}\n[G:4]\n\n{section: Verse 1}\n{view: strum}\n[C:4]';
+  const song = parseSong(src);
+  assert.equal(song.meta.view, 'strum');
+  assert.equal(song.meta.pick, 'B 3 2 1');
+  assert.deepEqual(song.lines.filter((l) => l.type === 'style').map((l) => l.value), ['pick', 'strum']);
+  assert.ok(mixes(song));
+  assert.match(stripHead(src), /\{view: pick\}/);
+  assert.doesNotMatch(stripHead(src), /\{title/);
+  const pasted = carryStyles('{section: Intro}\n[G]Hey\n\n{section: Verse}\n[C]words', song);
+  assert.match(pasted, /Intro\}\n\{view: pick\}/);
+  assert.match(pasted, /Verse\}\n\{view: strum\}/);
+});

@@ -1,0 +1,68 @@
+{title: House of Gold}
+{artist: Twenty One Pilots}
+{instrument: ukulele}
+{key: C}
+{tempo: 115}
+{time: 4/4}
+{strum: D - D U D U D U}
+{view: strum}
+
+{comment: Draft timing. Tell Claude what is off.}
+
+{section: Intro}
+[C:8]
+
+{section: Chorus 1}
+{comment: Mute every string but the thinnest. Same pattern all through this chorus.}
+[C:8]
+[C:8]
+[C:8]
+[C:8]
+
+{section: Chorus 2}
+[C:4] [F:4]
+[Am:4] [G:4]
+[C:4] [F:4]
+[C:2] [G:2] [C:4]
+
+{section: Bridge 1}
+[F:4] [A7:4]
+[Dm:2] [Bbm:2] [F:4]
+[C:8]
+[F:4] [C:4]
+
+{section: Verse 1}
+[C:4] [F:4]
+[Am:4] [G:4]
+[C:4] [F:4]
+[C:2] [G:2] [C:4]
+
+{section: Chorus 3}
+[C:4] [F:4]
+[Am:4] [G:4]
+[C:4] [F:4]
+[C:2] [G:2] [C:4]
+
+{section: Bridge 2}
+[F:4] [A7:4]
+[Dm:2] [Bbm:2] [F:4]
+[C:8]
+[F:4] [C:4]
+
+{section: Verse 2}
+[C:4] [F:4]
+[Am:4] [G:4]
+[C:4] [F:4]
+[C:2] [G:2] [C:4]
+
+{section: Chorus 4}
+[C:4] [F:4]
+[Am:4] [G:4]
+[C:4] [F:4]
+[C:2] [G:2] [C:4]
+
+{section: Bridge 3}
+[F:4] [A7:4]
+[Dm:2] [Bbm:2] [F:4]
+[C:8]
+[F:8]

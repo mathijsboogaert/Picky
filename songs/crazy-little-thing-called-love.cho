@@ -30,9 +30,15 @@
 [D:4] [Bb:2] [C:2] [D:8]
 
 {section: Bridge}
-[G:8] [C:4] [G:4]
-[Bb:8]
-[E:2] [A:2] [F:4] [E:2] [A:2]
+[G:4] [C:4] [G:8]
+[Bb:8] [E7:4] [A7:4]
+[F7:4]
+{rest: 4}
+
+{section: Break}
+[D5:1] [C#5:1] [C5:2]
+[A5:1] [G#5:1] [G5:2]
+[E7:1] [E7:1] [E7:1] [E7:1] [E7:1] [E7:1] [A7:2]
 
 {section: Verse 3}
 [D:2] [Dsus4:1] [D:3] [Dsus4:1] [D:1]
@@ -42,9 +48,13 @@
 [D:4] [Bb:2] [C:2] [D:8]
 
 {section: Solo}
-[Bb:8] [D:8]
-[Bb:8]
-[E:2] [A:2] [F:4] [E:2] [A:2]
+[Bb:4] [Bb:4] [D:2] [G:2] [D:4]
+[Bb:4] [Bb:4] [E7:2] [A7:2] [F7:4]
+
+{section: Break}
+[D5:1] [C#5:1] [C5:2]
+[A5:1] [G#5:1] [G5:2]
+[E7:1] [E7:1] [E7:1] [E7:1] [E7:1] [E7:1] [A7:2]
 
 {section: Verse 4}
 {comment: Voices and claps only. Mute the strings and wait.}
@@ -58,6 +68,8 @@
 [D:4] [Bb:2] [C:2] [D:8]
 
 {section: Outro}
+[Bb:2] [C:2] [D:4]
+[Bb:2] [C:2] [D:4]
 [Bb:2] [C:2] [D:4]
 [Bb:2] [C:2] [D:4]
 [Bb:2] [C:2] [D:4]

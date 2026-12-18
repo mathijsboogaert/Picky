@@ -3,9 +3,10 @@
 {instrument: guitar}
 {key: Bb}
 {capo: 3}
-{tempo: 72}
+{tempo: 70}
 {time: 4/4}
-{strum: D - D - D U D U}
+{strum: D - - D - - D U}
+{view: strum}
 
 {section: Intro}
 [G:4] [D:4] [F:4] [C:4]

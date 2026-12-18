@@ -1,0 +1,59 @@
+{title: Blowin' in the Wind}
+{artist: Bob Dylan}
+{instrument: guitar}
+{key: D}
+{capo: 7}
+{tempo: 175}
+{time: 4/4}
+{strum: D - D - D U D U}
+{view: strum}
+
+{comment: Draft timing. Tell Claude what is off.}
+
+{section: Verse 1}
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [D:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+
+{section: Chorus}
+[C:2] [D:2] [G:2] [C:2]
+[D:4] [G:4]
+
+{section: Harmonica}
+[C:2] [D:2] [G:2] [C:2]
+[C:2] [D:2] [G:4]
+
+{section: Verse 2}
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [D:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+
+{section: Chorus}
+[C:2] [D:2] [G:2] [C:2]
+[D:4] [G:4]
+
+{section: Harmonica}
+[C:2] [D:2] [G:2] [C:2]
+[C:2] [D:2] [G:4]
+
+{section: Verse 3}
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [D:4]
+[G:2] [C:2] [D:2] [G:2]
+[C:4] [G:4]
+
+{section: Chorus}
+[C:2] [D:2] [G:2] [C:2]
+[D:4] [G:4]
+
+{section: Harmonica}
+[C:2] [D:2] [G:2] [C:2]
+[C:2] [D:2] [G:4]
