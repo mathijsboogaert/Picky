@@ -15,12 +15,14 @@ export function addScreen(id) {
   let capoChosen = !!old;
   let whose = 'picky';
   let fitted = null;
+  // A shipped chart has no words yet: start empty so pasted words are not mixed into the chart.
+  const chartOnly = !!old && !old.mine && !old.song.lines.some((l) => l.type === 'line' && !l.bare);
 
   app.innerHTML = `${topBar(old ? 'Edit song' : 'Add song', old ? { back: `#song/${id}`, label: 'Back to the song' } : {})}
   <main class="scroll"><form class="form" novalidate>
-    ${old && !old.mine ? '<p>Paste your version with the words. Picky keeps the strumming and timing it already knows. It stays on this phone.</p>' : ''}
-    ${button('Paste chord sheet', { id: 'paste' })}
-    <label>Chords and words<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old ? stripHead(old.source) : '')}</textarea></label>
+    ${old && !old.mine ? '<p>Paste just the words, or a sheet with chords. Picky puts its own chords and timing on them. It stays on this phone.</p>' : ''}
+    ${button(old ? 'Paste words' : 'Paste chord sheet', { id: 'paste' })}
+    <label>${old ? 'Words, with or without chords' : 'Chords and words'}<textarea class="field" id="text" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(old && !chartOnly ? stripHead(old.source) : '')}</textarea></label>
     <p class="small" id="found" role="status"></p>
     ${old ? `<div id="whose" hidden><p class="small">Whose chords?</p>${segmented('whose', [['picky', 'Keep Picky\'s chords'], ['sheet', 'Use the pasted ones']], 'picky', 'Whose chords')}</div>` : ''}
     ${field('Title', 'title', m.title)}${field('Artist', 'artist', m.artist)}
@@ -39,7 +41,8 @@ export function addScreen(id) {
     const { meta, body } = importSheet(text.value);
     const names = [...new Set(chordNames(parseSong(body)))];
     $('#found').textContent = names.length ? `Found ${plural(names.length, 'chord')}: ${names.slice(0, 9).join(' ')}${names.length > 9 ? ' and more' : ''}`
-      : text.value.trim() ? 'No chords found yet.' : 'Chords above the words, or in [G] brackets.';
+      : !text.value.trim() ? (old ? 'Paste the words. Chords are optional.' : 'Chords above the words, or in [G] brackets.')
+      : old ? 'Just words. Picky puts its chords on them when you tap Save song.' : 'No chords found yet.';
     if (meta.capo && !capoChosen) $('#capo').value = clamp(+meta.capo || 0, 0, 9);
     for (const k of ['title', 'artist', 'tempo']) if (meta[k] && !$(`#${k}`).value) $(`#${k}`).value = meta[k];
     if (old) {
@@ -107,7 +110,7 @@ export function addScreen(id) {
       text.scrollIntoView({ block: 'center' });
       return;
     }
-    if (!names.length) { fail('No chords found. Put chords above the words, or in [G] brackets.', text); return; }
+    if (!names.length) { fail(text.value.trim() ? 'Just words, and this song is not in Picky yet, so there are no chords to put on them. Paste a sheet with chords.' : 'Paste a chord sheet first.', text); return; }
     if (!title) { fail('Add a title.', $('#title')); return; }
     const saved = keep(toChordPro({
       title, artist: $('#artist').value.trim(), instrument: inst, capo: whose === 'picky' && fitted ? m.capo : +$('#capo').value || '', tempo: $('#tempo').value.trim(),
