@@ -7,6 +7,7 @@ import { illustration } from './art.js';
 
 const ICONS = {
   back: '<path d="M15 4 7 12l8 8"/>',
+  next: '<path d="m9 4 8 8-8 8"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   heart: '<path d="M12 20S3.5 14.8 3.5 8.9A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.4C20.5 14.8 12 20 12 20Z"/>',
   settings: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
@@ -33,6 +34,8 @@ export const GUITAR_UKULELE = [['guitar', 'Guitar'], ['ukulele', 'Ukulele']];
 // ---------- Labels ----------
 
 export const LEVELS = ['', 'Very easy', 'Easy', 'Medium', 'Hard', 'Very hard'];
+// Songs up to a level: five steps that fill up to the chosen one. 0 is any level.
+export const levelPicker = (max) => `<div class="level-pick" role="group" aria-label="Level, up to"><span class="steps">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-level="${i}" aria-pressed="${i <= max}" aria-label="Up to ${LEVELS[i]}"><i style="--i:${i}"></i></button>`).join('')}</span><span class="small" aria-live="polite">${max ? `Up to ${LEVELS[max].toLowerCase()}` : 'Any level'}</span></div>`;
 export const levelTag = (n) => `<span class="level"><span class="neck" aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>${LEVELS[n]}</span>`;
 export const capoTag = (n) => (n ? `<span class="capo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 0v16M6.2 0v16M9.8 0v16M13.5 0v16"/><rect y="5" width="16" height="6" rx="2"/></svg>Capo ${n}</span>` : '');
 
@@ -66,6 +69,9 @@ export const sheet = {
 };
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) sheet.close(); });
 
+// An album cover, or an empty square of the same size while there is none.
+export const coverArt = (c, cls = '') => (c ? `<img class="cover ${cls}" src="${esc(c.art)}" alt="" loading="lazy" decoding="async">` : `<span class="cover none ${cls}" aria-hidden="true"></span>`);
+
 // ---------- Chords ----------
 
 // A chord as a coloured tile. The root is large and the rest small, so every
@@ -84,8 +90,7 @@ export const plainArrow = (slot) => (slot === '-' ? REST : `<i class="tile strum
 // Counting eighth notes: 1 & 2 & or, in 6/8, 1 2 3 4 5 6.
 export const countLabel = (i, time) => (time?.endsWith('/8') ? i + 1 : i % 2 ? '&amp;' : i / 2 + 1);
 
-export function chordDiagram(name, inst) {
-  const shape = M.chordShape(name, inst);
+export function chordDiagram(name, inst, shape = M.chordShape(name, inst)) {
   if (!shape) return '';
   const n = shape.frets.length;
   const held = shape.frets.filter((f) => f);

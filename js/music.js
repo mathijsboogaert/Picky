@@ -141,10 +141,11 @@ function withBarre(shape) {
 }
 
 // Small search for shapes not in the table: every chord tone, short stretch.
-function searchShape(chord, strings) {
+function searchShape(chord, strings) { return searchShapes(chord, strings, 1)[0] ?? null; }
+function searchShapes(chord, strings, limit) {
   const pcs = chordPcs(chord);
   const uke = strings.length === 4;
-  let best = null;
+  const found = new Map();
   for (let base = 0; base <= 9; base++) {
     const options = strings.map((open) => {
       const list = [];
@@ -172,12 +173,12 @@ function searchShape(chord, strings) {
       if (fingersNeeded > 4) return;
       if (held.length > 4 && open) return;
       const cost = held.reduce((a, f) => a + f, 0) + (high - low) * 1.5 + held.length * 0.8 + (strings.length - on.length) * 2 + low;
-      if (!best || cost < best.cost) best = { cost, frets };
+      const key = frets.join(',');
+      if (!found.has(key) || cost < found.get(key).cost) found.set(key, { cost, frets });
     };
     walk(0, []);
   }
-  if (!best) return null;
-  return { frets: best.frets, fingers: autoFingers(best.frets) };
+  return [...found.values()].sort((a, b) => a.cost - b.cost).slice(0, limit).map(({ frets }) => ({ frets, fingers: autoFingers(frets) }));
 }
 
 function autoFingers(frets) {
@@ -199,16 +200,55 @@ function autoFingers(frets) {
 const UKE = {
   C: ['0003', '---3'], Am: ['2000', '2---'], F: ['2010', '2-1-'], C7: ['0001', '---1'], A: ['2100', '21--'], A7: ['0100', '-1--'],
   G: ['0232', '-132'], G7: ['0212', '-213'], D: ['2220', '123-'], Dm: ['2210', '231-'], Em: ['0432', '-321'], Gm: ['0231', '-231'],
-  D7: ['2020', '1-2-'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
+  D7: ['2223', '1112'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
   Am7: ['0000', '----'], Cmaj7: ['0002', '---2'], Em7: ['0202', '-1-2'], Dm7: ['2213', '2314'], Fm: ['1013', '1-24'], Cm: ['0333', '-123'],
   Eb: ['0331', '-231'], Ab: ['5343', '3121'], B7: ['2322', '1211'], 'F#m': ['2120', '213-'], Gsus4: ['0233', '-123'], Fmaj7: ['2413', '2413'],
+  'G#m': ['4342', '3241'],
 };
+// Other well-known ways to play a chord, offered when he taps it.
+const UKE_MORE = { D7: ['2020'], E: ['1402'], Bb: ['3211'], G: ['4235'], C: ['5433'], Am: ['2003'] };
+const GUITAR_MORE = { Em7: ['020000'], D7: ['x00212'], G: ['320033', '355433'], C: ['x35553'], Gsus4: ['330013'], B7: ['x24242'] };
 
 const cache = new Map();
+// The ways he chose to play a chord, per instrument: { D7: '2,0,2,0' }.
+let chosen = { guitar: {}, ukulele: {} };
+export function setChosenShapes(map) { chosen = { guitar: { ...map?.guitar }, ukulele: { ...map?.ukulele } }; cache.clear(); }
+export const shapeKey = (text) => { const c = parseChord(text); return c ? canonical(c)[0] : text; };
+export const shapeId = (shape) => shape.frets.map((f) => (f === null ? 'x' : f)).join(',');
+const fromId = (id) => { const frets = id.split(',').map((f) => (f === 'x' ? null : +f)); return withBarre({ frets, fingers: autoFingers(frets) }); };
+
 export function chordShape(text, instrument = 'guitar') {
   const id = `${instrument}:${text}`;
-  if (!cache.has(id)) cache.set(id, findShape(text, instrument));
+  if (!cache.has(id)) {
+    const own = chosen[instrument]?.[shapeKey(text)];
+    cache.set(id, (own && chordShapes(text, instrument).find((s) => shapeId(s) === own)) || findShape(text, instrument));
+  }
   return cache.get(id);
+}
+
+// Every good way to play a chord, the usual one first.
+const many = new Map();
+export function chordShapes(text, instrument = 'guitar') {
+  const id = `${instrument}:${text}`;
+  if (many.has(id)) return many.get(id);
+  const c = parseChord(text);
+  const list = [];
+  const add = (shape) => { if (shape && !list.some((s) => shapeId(s) === shapeId(shape))) list.push(shape); };
+  if (c) {
+    add(findShape(text, instrument));
+    const more = instrument === 'ukulele' ? UKE_MORE : GUITAR_MORE;
+    for (const n of canonical({ ...c, bass: instrument === 'ukulele' ? null : c.bass })) for (const f of more[n] ?? []) add(fromId([...f].join(',')));
+    if (instrument === 'guitar' && c.bass === null) {
+      for (const [table, low] of [[MOVE_E, c.root - 4], [MOVE_A, c.root - 9]]) {
+        const m = table[c.quality];
+        if (m) add(withBarre({ frets: m[0].map((o) => (o === null ? null : o + (mod(low) || 12))), fingers: [...m[1]].map((f) => (f === '-' ? 0 : +f)) }));
+      }
+    }
+    const strings = INSTRUMENTS[instrument === 'ukulele' ? 'ukulele' : 'guitar'].strings;
+    for (const s of searchShapes(instrument === 'ukulele' ? { ...c, bass: null } : c, strings, 8)) add(withBarre(s));
+  }
+  many.set(id, list);
+  return list;
 }
 
 function findShape(text, instrument) {

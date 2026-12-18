@@ -1,4 +1,5 @@
 // Everything saved on this phone.
+import { setChosenShapes, shapeKey } from './music.js';
 const KEY = 'picky';
 const DEFAULTS = {
   size: 19, // text size
@@ -8,6 +9,7 @@ const DEFAULTS = {
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const strings = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string') : []);
+const textMap = (x) => (isObject(x) ? Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'string')) : {});
 const songs = (x) => (Array.isArray(x) ? x.filter((s) => typeof s?.id === 'string' && /^[a-z0-9-]+$/.test(s.id) && typeof s.source === 'string').map(({ id, source }) => ({ id, source })) : []);
 
 function read() {
@@ -18,6 +20,7 @@ function read() {
     mine: songs(saved.mine), // pasted songs: { id, source }
     prefs: isObject(saved.prefs) ? saved.prefs : {}, // per song: inst, capo, steps, strums, strum, speed, fav, played
     known: { guitar: strings(saved.known?.guitar), ukulele: strings(saved.known?.ukulele) }, // learned chords
+    shapes: { guitar: textMap(saved.shapes?.guitar), ukulele: textMap(saved.shapes?.ukulele) }, // how he plays a chord: { D7: '2,0,2,0' }
     size: saved.size >= 14 && saved.size <= 34 ? saved.size : DEFAULTS.size,
     lib: { ...DEFAULTS.lib, ...(isObject(saved.lib) ? saved.lib : {}) },
     tuner: { ...DEFAULTS.tuner, ...(isObject(saved.tuner) ? saved.tuner : {}) },
@@ -25,6 +28,7 @@ function read() {
 }
 
 export const store = read();
+setChosenShapes(store.shapes);
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch { return false; }
 }
@@ -42,6 +46,14 @@ export function setKnown(inst, name, on) {
   save();
 }
 
+// The way he plays a chord; null goes back to the usual shape.
+export function setShape(inst, name, id) {
+  const key = shapeKey(name);
+  if (id) store.shapes[inst][key] = id; else delete store.shapes[inst][key];
+  setChosenShapes(store.shapes);
+  save();
+}
+
 export const backup = () => JSON.stringify({ app: 'picky', ...store });
 // Adds a backup to what is here. Returns the number of songs, or throws.
 export function restore(text) {
@@ -52,6 +64,8 @@ export function restore(text) {
   const ids = new Set(added.map((s) => s.id));
   store.mine = [...store.mine.filter((s) => !ids.has(s.id)), ...added];
   for (const inst of ['guitar', 'ukulele']) store.known[inst] = [...new Set([...store.known[inst], ...strings(d.known?.[inst])])];
+  for (const inst of ['guitar', 'ukulele']) store.shapes[inst] = { ...textMap(d.shapes?.[inst]), ...store.shapes[inst] };
+  setChosenShapes(store.shapes);
   for (const [id, p] of Object.entries(isObject(d.prefs) ? d.prefs : {})) if (p?.fav) prefs(id).fav = true;
   if (!save()) { Object.assign(store, JSON.parse(before)); throw new Error('Phone full'); }
   return added.length;

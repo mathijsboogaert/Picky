@@ -6,8 +6,10 @@ import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
 import { waveDock } from '../ui/art.js';
-import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, micHelp, sheet, chordTile, chordDiagram, chordCard } from '../ui/components.js';
+import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, micHelp, sheet, chordTile, chordDiagram, chordCard, coverArt } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
+import { chordPanel } from '../ui/chord-panel.js';
+import { coverOf, coverHidden, findCover } from '../covers.js';
 
 const FAST = 130; // beats per minute; faster songs start slow
 
@@ -98,11 +100,21 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts">${levelTag(v.level.level)}${capoTag(v.capo)}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="facts">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
     const asking = mode === 'asking';
     $('#dock').innerHTML = playing
       ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
       : `${blocked ? notice(micHelp(blocked)) : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', disabled: asking })}</div>`;
+  }
+
+  // The cover opens the song on Apple Music.
+  function coverLink() {
+    const c = coverOf(id);
+    if (!c) {
+      if (!coverHidden(id)) findCover(v).then((found) => { if (found && !player.playing) { shownMode = null; drawState(); } });
+      return '';
+    }
+    return `<a class="cover-link" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music${c.album ? `, from ${esc(c.album)}` : ''}">${coverArt(c)}</a>`;
   }
 
   const percent = () => `${Math.round(speed() * 100)}%`;
@@ -181,12 +193,7 @@ export function songScreen(id) {
 
   // ---------- Chords on top ----------
 
-  function showShape(name) {
-    const known = store.known[v.inst].includes(name);
-    const easier = name === 'F' && v.inst === 'guitar' ? `<p>Too hard for now? Play Fmaj7, no barre needed.</p>${chordDiagram('Fmaj7', 'guitar')}` : '';
-    const panel = sheet.open(name, `<div class="big-shape">${chordDiagram(name, v.inst)}${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned' })}<p class="small">It counts for every song. Change it any time with Choose.</p>${easier}</div>`);
-    onTap(panel, { '#learned': () => { setKnown(v.inst, name, !known); drawStrip(); sheet.close(); } });
-  }
+  function showShape(name) { chordPanel(name, v.inst, () => { shownMode = null; draw(); }); }
   function chooseChords() {
     const card = (n) => `<button type="button" data-chord="${esc(n)}" aria-pressed="${!store.known[v.inst].includes(n)}">${chordCard(n, v.inst)}<em></em></button>`;
     const panel = sheet.open('Chords on top', `<p class="small">Keep the chords you are still learning on top. Your choice counts for every song.</p><div class="choose">${v.unique.map(card).join('')}</div>`);

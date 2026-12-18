@@ -7,11 +7,13 @@ import { songsScreen } from './screens/songs.js';
 import { songScreen } from './screens/song.js';
 import { tunerScreen } from './screens/tuner.js';
 import { addScreen } from './screens/add.js';
+import { chordsScreen } from './screens/chords.js';
 
 const SCREENS = {
   songs: songsScreen,
   song: songScreen,
   tuner: tunerScreen,
+  chords: chordsScreen,
   add: () => addScreen(),
   words: addScreen,
 };
