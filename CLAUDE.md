@@ -73,3 +73,5 @@ No build step and no framework. Every piece of interface has one home, and scree
 He draws these himself. Two transparent PNG files of the same size go in `art/`: `<name>-lines.png` and `<name>-colour.png`. Switch the name on in `js/ui/art.js`, add both files to `sw.js`. The lines are drawn in the ink colour, so they turn light in dark mode.
 
 No em dashes in copy, docs or comments.
+
+Never mention Claude or AI in the app, the song files or the site.
