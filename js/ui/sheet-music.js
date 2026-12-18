@@ -29,7 +29,7 @@ function wordLine(line, li, eventAt, pattern) {
 
 // Strumming in bars: one bar per row and every eighth note equally wide, so
 // the spacing is the rhythm. Words go under the bar, from where their chord starts.
-function barLine(line, events, li, play, time, withCount) {
+function barLine(line, events, li, play, time, withCount, across = 2) {
   const { pattern, kind, inst } = play;
   const size = pattern.length;
   const cells = events.flatMap(({ event, i }) => strumsFor(event, pattern, true).slots.map((slot, k) => ({ slot, k, i, name: event.name })));
@@ -49,8 +49,9 @@ function barLine(line, events, li, play, time, withCount) {
     if (!texts[n - 1] && texts[n].trim()) { texts[n - 1] = texts[n]; texts[n] = ''; }
   }
   const words = new Map(events.map(({ i }, n) => [i, texts[n]]));
-  // Two bars on a row, so more of the song is in view.
-  const width = size * 2;
+  // Two bars on a row, so more of the song is in view. A part where every line
+  // is one bar keeps one bar per row: an empty second bar would read as a pause.
+  const width = size * across;
   const rows = [];
   for (let k = 0; k < cells.length; k += width) {
     const bar = cells.slice(k, k + width);
@@ -76,6 +77,21 @@ export function sheetMusic({ song, events, play }) {
   const index = new Map(events.map((event, i) => [`${event.line}.${event.part}`, { event, i }]));
   const eventAt = (li, pi) => index.get(`${li}.${pi}`) ?? null;
   let counted = false;
+  // Bars per row for the part starting at a line: 2, or 1 when no line in it is longer.
+  const barsOf = (li) => {
+    const now = playNow();
+    if (!now) return 2;
+    for (let k = li; k < song.lines.length; k++) {
+      const l = song.lines[k];
+      if (k > li && ['section', 'style'].includes(l.type)) break;
+      if (l.type !== 'line' && l.parts === undefined) continue;
+      const own = (l.parts ?? []).map((_, pi) => eventAt(k, pi)).filter(Boolean);
+      const slots = own.reduce((sum, { event }) => sum + strumsFor(event, now.pattern, true).slots.length, 0);
+      if (slots > now.pattern.length) return 2;
+    }
+    return 1;
+  };
+  let across = null;
   return song.lines.map((line, li) => {
     switch (line.type) {
       case 'section': counted = false; return `<h2>${esc(line.text)}</h2>`;
@@ -96,7 +112,8 @@ export function sheetMusic({ song, events, play }) {
         const own = line.parts.map((_, pi) => eventAt(li, pi)).filter(Boolean);
         const now = playNow();
         if (!now || !own.length) return wordLine(line, li, eventAt, null);
-        const html = barLine(line, own, li, now, time, !counted);
+        if (!counted || across === null) across = barsOf(li);
+        const html = barLine(line, own, li, now, time, !counted, across);
         counted = true;
         return html;
       }

@@ -13,8 +13,7 @@
 {comment: Draft timing. Am Am7/G F share the time of two chords.}
 
 {section: Intro}
-[C:2] [G:2]
-[Am:2] [Am7/G:1] [F:1]
+[C:2] [G:2] [Am:2] [Am7/G:1] [F:1]
 [C:2] [G:2] [C:4]
 
 {section: Verse 1}
@@ -71,5 +70,4 @@
 [C:2] [G:2] [Am:2] [D7:2] [G:4] [G7:4]
 [C:2] [C7:2] [F:2] [D7:2]
 [C:4] [G:4]
-[C:2] [G:1] [F:1]
-[C:2] [G:2] [C:4]
+[C:2] [G:1] [F:1] [C:2] [G:2] [C:4]
