@@ -38,8 +38,9 @@
 .reel .diagram { width: 44px; }
 .reel .diagram { --hole: var(--page); }
 #choose { width: 66px; flex: none; border-left: 2px solid var(--line); font: 700 .9375rem/1.2 var(--font-text); text-decoration: underline; text-underline-offset: 3px; }
-#choose small { display: block; font: var(--t-small); color: var(--muted); }
+#choose small { display: inline-block; white-space: nowrap; font: var(--t-small); color: var(--muted); }
 .strip.none .reel, .playing .strip.none { display: none; }
+.strip.down .known { display: none; }
 .strip.none #choose { flex: 1; min-height: 44px; border: 0; }
 
 /* Song: the music. Plain paper, nothing behind it */

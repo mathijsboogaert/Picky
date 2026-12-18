@@ -55,19 +55,31 @@ export function songScreen(id) {
     drawState();
   }
 
-  // The shapes on top: every chord he has not learned yet.
+  // The shapes on top: at the top of the song every chord, further down only
+  // the chords he has not learned yet.
   function drawStrip() {
-    const open = v.unique.filter((n) => !store.known[v.inst].includes(n));
-    const hidden = v.unique.length - open.length;
-    const text = open.length ? `Choose${hidden ? `<small>${hidden} hidden</small>` : ''}` : 'You know every chord here. Choose chords';
-    $('#strip').className = `strip ${open.length ? '' : 'none'}`;
-    $('#strip').innerHTML = `<div class="reel">${open.map((n) => `<button type="button" data-shape="${esc(n)}" aria-label="${esc(n)} shape">${chordCard(n, v.inst)}</button>`).join('')}</div><button type="button" id="choose">${text}</button>`;
+    const known = (n) => store.known[v.inst].includes(n);
+    const hidden = v.unique.filter(known).length;
+    $('#strip').className = 'strip';
+    $('#strip').dataset.open = v.unique.length - hidden;
+    $('#strip').innerHTML = `<div class="reel">${v.unique.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, v.inst)}</button>`).join('')}</div><button type="button" id="choose">Choose${hidden ? `<small>${hidden} learned</small>` : ''}</button>`;
+    fold();
   }
+  // Past the top, learned chords fold away to give the song more room.
+  function fold() {
+    const strip = $('#strip');
+    const was = strip.classList.contains('down');
+    const down = app.classList.contains('playing') || paper.scrollTop > (was ? 8 : 40);
+    strip.classList.toggle('down', down);
+    strip.classList.toggle('none', down && strip.dataset.open === '0');
+  }
+  paper.addEventListener('scroll', fold, { passive: true });
 
   let shownMode = null;
   function drawState() {
     if (shownMode !== `${player.mode}${blocked}`) { shownMode = `${player.mode}${blocked}`; drawFrame(); }
     app.classList.toggle('playing', player.playing);
+    fold();
     stayAwake(player.playing);
     $('#ear')?.classList.toggle('on', player.hearing && !player.lost);
     const hint = $('#hint');
