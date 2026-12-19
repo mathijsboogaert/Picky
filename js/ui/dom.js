@@ -17,10 +17,22 @@ export function onTap(el, actions) {
   });
 }
 
-let wake = null;
-export async function stayAwake(on) {
-  try {
-    if (on) wake ??= await navigator.wakeLock?.request('screen');
-    else { const w = wake; wake = null; await w?.release(); }
-  } catch { wake = null; }
+// The screen lock while playing. The request is kept from the moment it is
+// made, so two quick calls never ask twice or leave a lock behind.
+let wake = null; // a promise of the lock, or null
+export function stayAwake(on) {
+  if (on) {
+    if (!wake && navigator.wakeLock) {
+      const asked = navigator.wakeLock.request('screen').then((lock) => {
+        // The phone lets go of it when Picky goes to the background.
+        lock.addEventListener?.('release', () => { if (wake === asked) wake = null; });
+        return lock;
+      }, () => { if (wake === asked) wake = null; return null; });
+      wake = asked;
+    }
+    return wake ?? Promise.resolve(null);
+  }
+  const asked = wake;
+  wake = null;
+  return (asked ?? Promise.resolve(null)).then((lock) => lock?.release()).catch(() => {});
 }

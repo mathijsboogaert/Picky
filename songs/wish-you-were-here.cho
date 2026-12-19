@@ -4,6 +4,8 @@
 {cover: https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/aa/e0/ab/aae0ab6a-d906-a189-81bf-70b56aa43f7a/886445635843.jpg/600x600bb.jpg}
 {instrument: guitar}
 {key: G}
+# Level 3: the picked lead riff.
+{level: 3}
 {tempo: 61}
 {time: 4/4}
 {strum: D - D U D - D U}

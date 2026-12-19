@@ -3,7 +3,8 @@
 const KEY = 'picky-covers';
 let covers = {};
 try { covers = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { covers = {}; }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(covers)); } catch { /* full: covers are only nice to have */ } };
+// False when the phone is full. Found covers are only nice to have, his own picture is not.
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(covers)); return true; } catch { return false; } };
 
 // Covers the song files name ({apple:} and {cover:}): these come first.
 let fixed = {};
@@ -88,12 +89,16 @@ export function ownCover(id, file) {
       const side = Math.min(img.width, img.height);
       canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
       URL.revokeObjectURL(img.src);
-      covers[id] = { ...(covers[id] ?? { list: [], n: 0 }), own: canvas.toDataURL('image/jpeg', 0.8), off: false };
-      keep();
-      done();
+      const before = covers[id];
+      covers[id] = { ...(before ?? { list: [], n: 0 }), own: canvas.toDataURL('image/jpeg', 0.8), off: false };
+      if (keep()) { done(); return; }
+      if (before) covers[id] = before; else delete covers[id];
+      fail(new Error('full'));
     };
     img.onerror = () => fail(new Error('Not a picture'));
     img.src = URL.createObjectURL(file);
   });
 }
+// A deleted song leaves no cover behind.
+export function forgetCover(id) { if (covers[id]) { delete covers[id]; keep(); } }
 export function dropOwnCover(id) { if (covers[id]) { delete covers[id].own; keep(); } }

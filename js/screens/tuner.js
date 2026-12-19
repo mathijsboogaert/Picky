@@ -4,8 +4,7 @@ import { $, $$, app, onTap, stayAwake } from '../ui/dom.js';
 import { store, save } from '../store.js';
 import { Mic, rms, detectPitch } from '../audio.js';
 import { InstrumentEar } from '../instrument-ear.js';
-import { illustration } from '../ui/art.js';
-import { button, segmented, pressOne, topBar, micHelp, tabBar, GUITAR_UKULELE } from '../ui/components.js';
+import { button, segmented, pressOne, topBar, micHelp, tabBar, GUITAR_UKULELE, tunerField } from '../ui/components.js';
 
 // MIDI note, name and drawn thickness, in the order you tune them.
 const STRINGS = {
@@ -39,7 +38,7 @@ export function tunerScreen() {
   app.innerHTML = `${topBar('Tuner', { back: null })}<main class="tuner">
     <div class="pick-strings">${segmented('inst', GUITAR_UKULELE, null, 'Instrument')}<div id="low" hidden>${segmented('low', [['no', 'High G'], ['yes', 'Low G']], null, 'G string')}</div></div>
     <div class="reading"><b id="note"></b><div><p id="word" role="status"></p><p class="small" id="tip"></p></div></div>
-    <div class="one-string">${illustration('tuner')}<svg viewBox="0 0 390 300" aria-hidden="true"></svg><span class="side low">Too low</span><span class="side high">Too high</span></div>
+    ${tunerField()}
     <div class="pegs" id="pegs"></div>
     <div class="foot">${button('Start tuner', { style: 'main', id: 'listen' })}</div></main>${tabBar('tuner')}`;
 

@@ -1,9 +1,9 @@
 // The settings panel of one song.
 import { $, onTap } from '../ui/dom.js';
-import { store, save, prefs } from '../store.js';
+import { store, save, prefs, deleteSong } from '../store.js';
 import { isShipped, soundsLike, findSong } from '../songs.js';
 import { shareSong } from '../share.js';
-import { coverOf, coverHidden, coverStatus, hideCover, retryCover, ownCover, dropOwnCover } from '../covers.js';
+import { coverOf, coverHidden, coverStatus, hideCover, retryCover, ownCover, dropOwnCover, forgetCover } from '../covers.js';
 import { transposeChord, easiestCapo } from '../music.js';
 import { button, select, stepper, settingRow, settingGroup, sheet, plainArrow, countLabel, pickLabel } from '../ui/components.js';
 
@@ -75,6 +75,12 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),
     ].join(''));
 
+    // Capo or key for the instrument he plays this song on now; null goes back to the song's own.
+    const setFor = (key, value) => {
+      const rest = { ...p[key] };
+      if (value === null) delete rest[v.inst]; else rest[v.inst] = value;
+      if (Object.keys(rest).length) p[key] = rest; else delete p[key];
+    };
     const apply = (change, focus) => { change(); save(); redraw(); open(); if (focus) $(focus)?.focus(); };
     onTap(panel, {
       '[data-slot]': (b) => apply(() => {
@@ -89,7 +95,7 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       '[data-step]': (b) => apply(() => {
         const d = +b.dataset.d;
         if (b.dataset.step === 'size') store.size += d;
-        else p[b.dataset.step] = v[b.dataset.step] + d;
+        else setFor(b.dataset.step, v[b.dataset.step] + d); // capo and key are kept per instrument
       }, `[data-step="${b.dataset.step}"][data-d="${b.dataset.d}"]`),
       '#share': async () => { $('#share-note').textContent = await shareSong({ id, source: findSong(id).source, title: v.meta.title, shipped: isShipped(id) }); },
       '#go-back': (b) => {
@@ -102,19 +108,19 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
       '#cover-drop': () => apply(() => dropOwnCover(id)),
       '#cover-retry': async () => { $('#cover-note').textContent = 'Looking it up'; await retryCover(view()); redraw(); open(); },
       '#cover-hide': () => apply(() => hideCover(id, !coverHidden(id))),
-      '#original': () => apply(() => { delete p.steps; delete p.capo; }),
-      '#easier': () => apply(() => { p.steps = v.steps + v.capo - best; p.capo = best; }),
+      '#original': () => apply(() => { setFor('steps', null); setFor('capo', null); }),
+      '#easier': () => apply(() => { setFor('steps', v.steps + v.capo - best); setFor('capo', best); }),
       '#delete': (b) => {
         if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Delete it?'; return; }
-        store.mine = store.mine.filter((s) => s.id !== id);
-        save();
+        if (!deleteSong(id)) { b.textContent = 'Phone full. Not deleted.'; return; }
+        forgetCover(id);
         location.hash = '#songs';
       },
     });
     $('#cover-file')?.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      try { await ownCover(id, file); redraw(); open(); } catch { $('#cover-note').textContent = 'That file is not a picture.'; }
+      try { await ownCover(id, file); redraw(); open(); } catch (err) { $('#cover-note').textContent = err.message === 'full' ? 'Phone full. Picture not saved.' : 'That file is not a picture.'; }
     });
     $('#pattern')?.addEventListener('change', (e) => apply(() => { if (shown() === 'pick') p.pick = { ...p.pick, [v.inst]: e.target.value }; else p.strum = e.target.value; }, '#pattern'));
   }

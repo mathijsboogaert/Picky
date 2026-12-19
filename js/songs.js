@@ -48,24 +48,34 @@ export function load(entry) {
 }
 
 // A song as it is played now: instrument, capo and key applied.
+// Kept per song, settings, instruments and chosen shapes, so the library
+// does not work out every song again on each keystroke.
+const views = new Map();
 export function view(entry) {
-  const s = load(entry);
-  const p = prefs(s.id);
-  const own = s.meta.instrument;
+  const p = prefs(entry.id);
   // A song for both plays on what the library shows; with both ticked, guitar.
   const plays = Array.isArray(store.lib.plays) ? store.lib.plays : [];
-  const usual = own === 'ukulele' ? 'ukulele' : own === 'both' && plays.length === 1 ? plays[0] : 'guitar';
-  const inst = usual;
+  const stamp = `${JSON.stringify(p)}|${plays.join()}|${M.shapesStamp()}`;
+  const hit = views.get(entry.id);
+  if (hit && hit.source === entry.source && hit.stamp === stamp && hit.entry.mine === entry.mine) return { ...hit.v };
+  const v = work(load(entry), p, plays);
+  views.set(entry.id, { source: entry.source, stamp, entry, v });
+  return { ...v };
+}
+
+function work(s, p, plays) {
+  const own = s.meta.instrument;
+  const inst = own === 'ukulele' ? 'ukulele' : own === 'both' && plays.length === 1 ? plays[0] : 'guitar';
   const baseCapo = Math.min(9, Math.max(0, parseInt(s.meta.capo, 10) || 0));
-  const capo = p.capo ?? baseCapo;
-  const steps = p.steps ?? 0;
+  const capo = p.capo?.[inst] ?? baseCapo;
+  const steps = p.steps?.[inst] ?? 0;
   const key = M.guessKey(s.names) ?? 'C';
   const flats = M.prefersFlats(steps ? M.transposeChord(key, steps, true) : key);
   const show = (name) => M.transposeChord(name, steps, flats);
   const names = s.names.map(show);
   const level = M.difficulty(names, { instrument: inst, ...s.play });
   const set = parseInt(s.meta.level, 10);
-  if (set >= 1 && set <= 5 && !steps && inst === usual) level.level = set;
+  if (set >= 1 && set <= 5 && !steps) level.level = set;
   return { ...s, inst, capo, baseCapo, steps, show, names, unique: [...new Set(names)], level, fav: !!p.fav, played: p.played ?? 0 };
 }
 

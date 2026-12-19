@@ -43,7 +43,7 @@ Guitar and ukulele songbook for one player, used on his phone. Plain HTML, CSS a
 
 ### Difficulty
 
-`difficulty` in `js/music.js` adds points for four things: the hardest shape (a real barre 2, or 3 when it is over a quarter of the song; several awkward shapes 1), the number of chords (4 to 5: 1, 6 to 8: 2, 9 or more: 3), chord changes per second at the song's tempo (0.6: 1, 1.2: 2) and technique (picking, power chord riffs, changing bars: 1 each). 0 to 1 is Very easy, 2 to 3 Easy, 4 to 5 Medium, 6 to 7 Hard, 8 or more Very hard. A song with a real barre is never below Medium. Only set `{level:}` when the song is clearly harder or easier than this says, and say why in a comment.
+`difficulty` in `js/music.js` adds points for four things: the hardest shape (a real barre 2, or 3 when it is over a quarter of the song; several awkward shapes 1), the number of chords (4 to 5: 1, 6 to 8: 2, 9 or more: 3), chord changes per second at the song's tempo (0.6: 1, 1.2: 2) and technique (picking, power chord riffs, changing bars: 1 each). Power chords (D5, A5...) together count as one chord. 0 to 1 is Very easy, 2 to 3 Easy, 4 to 5 Medium, 6 to 7 Hard, 8 or more Very hard. A song with a real barre is never below Medium. Only set `{level:}` when the song is clearly harder or easier than this says, and give the reason on a `#` line under it (the parser skips `#` lines).
 
 ### Words
 

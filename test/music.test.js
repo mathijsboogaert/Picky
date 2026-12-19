@@ -119,3 +119,19 @@ test('style lines under a section mix picking and strumming', async () => {
   assert.match(pasted, /Intro\}\n\{view: pick\}/);
   assert.match(pasted, /Verse\}\n\{view: strum\}/);
 });
+
+test('teacher shape fixes: small F, playable Fadd9, ukulele Eb and Fmaj7', () => {
+  const ids = (name, inst) => M.chordShapes(name, inst).map(M.shapeId);
+  assert.deepEqual(ids('F').slice(0, 2), ['1,3,3,2,1,1', 'x,x,3,2,1,1']);
+  assert.equal(M.shapeId(M.chordShape('Fadd9')), 'x,x,3,2,1,3');
+  assert.equal(M.shapeLevel('Eb', 'ukulele'), 1);
+  assert.equal(M.shapeLevel('Bb', 'ukulele'), 2);
+  assert.equal(M.shapeId(M.chordShape('Fmaj7', 'ukulele')), '5,5,0,0');
+  assert.ok(ids('Fmaj7', 'ukulele').includes('2,4,1,3'));
+});
+
+test('power chords count as one chord', () => {
+  const riff = M.difficulty(['E5', 'A5', 'B5', 'D5', 'G5', 'C5'], { riffs: true });
+  assert.equal(riff.points.chords, 0);
+  assert.equal(M.difficulty(['G', 'C', 'D', 'E5', 'A5', 'B5'], { riffs: true }).points.chords, 1);
+});

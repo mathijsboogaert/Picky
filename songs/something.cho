@@ -4,6 +4,8 @@
 {cover: https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/48/53/43/485343e3-dd6a-0034-faec-f4b6403f8108/13UMGIM63890.rgb.jpg/600x600bb.jpg}
 {instrument: ukulele}
 {key: C}
+# Level 4: key change, the AmM7 line and Eb make it harder than the count says.
+{level: 4}
 {tempo: 66}
 {time: 4/4}
 {strum: D - D U - U D -}

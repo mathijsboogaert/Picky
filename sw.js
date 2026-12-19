@@ -1,7 +1,8 @@
 // Network first, so a new song or fix shows up on the next open.
 // Falls back to the saved copy when offline or when the network is slow.
-const CACHE = 'picky-v17';
+const CACHE = 'picky-v18';
 const COVERS = 'picky-covers'; // album covers from Apple, kept for offline use
+const MAX_COVERS = 60; // a cover from another site can count as megabytes, so only the newest stay
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'songs/index.json',
   'css/tokens.css', 'css/chords.css', 'css/base.css', 'css/components.css', 'css/screens.css',
@@ -21,17 +22,22 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  if (new URL(e.request.url).hostname.endsWith('.mzstatic.com')) { e.respondWith(cover(e.request)); return; }
-  if (new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(answer(e));
+  const url = new URL(e.request.url);
+  if (url.hostname.endsWith('.mzstatic.com')) { e.respondWith(cover(e)); return; }
+  if (url.origin !== location.origin) return;
+  // The copy is saved while the event is still running, even when the
+  // answer came from the cache because the network was slow.
+  const network = fetch(e.request.url, { cache: 'no-cache' });
+  e.waitUntil(network.then((r) => {
+    if (!r.ok) return null;
+    const copy = r.clone();
+    return caches.open(CACHE).then((c) => c.put(e.request.url, copy));
+  }).catch(() => {}));
+  e.respondWith(answer(e.request, network));
 });
-async function answer(e) {
+async function answer(request, network) {
   const cache = await caches.open(CACHE);
-  const network = fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
-    if (r.ok) e.waitUntil(cache.put(e.request.url, r.clone()));
-    return r;
-  });
-  const saved = await cache.match(e.request, { ignoreSearch: true });
+  const saved = await cache.match(request, { ignoreSearch: true });
   if (!saved) return network;
   const slow = new Promise((done) => { setTimeout(done, 2500, saved); });
   const fresh = network.then((r) => (r.ok ? r : saved), () => saved);
@@ -39,11 +45,16 @@ async function answer(e) {
 }
 
 // A cover never changes, so the saved copy comes first.
-async function cover(request) {
+async function cover(e) {
   const cache = await caches.open(COVERS);
-  const saved = await cache.match(request.url);
+  const saved = await cache.match(e.request.url);
   if (saved) return saved;
-  const r = await fetch(request.url, { mode: 'no-cors' });
-  cache.put(request.url, r.clone()).catch(() => {});
+  const r = await fetch(e.request.url, { mode: 'no-cors' });
+  e.waitUntil(cache.put(e.request.url, r.clone()).then(() => trim(cache)).catch(() => {}));
   return r;
+}
+// Oldest first: drops the covers past the limit.
+async function trim(cache) {
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_COVERS)).map((k) => cache.delete(k)));
 }

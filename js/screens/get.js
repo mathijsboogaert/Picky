@@ -5,7 +5,7 @@ import { store, save, prefs } from '../store.js';
 import { isShipped, view, olderCopies } from '../songs.js';
 import { readLink, withoutCover, noteFor } from '../share.js';
 import { coverOf } from '../covers.js';
-import { button, checkChip, chordTile, coverArt, emptyState, levelTag, topBar } from '../ui/components.js';
+import { button, checkChip, emptyState, sharedCard, topBar } from '../ui/components.js';
 
 const BROKEN = {
   broken: ['This link does not work', 'Part of it may be missing. Ask for the song again, or paste the text they sent under Add song.', button('Go to songs', { style: 'main', href: '#songs' })],
@@ -39,7 +39,9 @@ export function getScreen(data) {
     const older = olderCopies(id, v.meta.title, v.meta.artist);
     const words = v.song.lines.some((l) => l.type === 'line' && !l.bare);
     // On iPhone a link opens in Safari, which keeps its own songs apart from the home screen app.
-    const safari = /iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.standalone === false;
+    // iPadOS says it is a Mac; a Mac with a touch screen is an iPad.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const safari = ios && navigator.standalone === false;
     const emptyHere = !store.mine.length && !Object.values(store.prefs).some((p) => p && Object.keys(p).length);
     const copyFirst = safari && emptyHere && (kind === 'new' || kind === 'shipped');
 
@@ -53,11 +55,7 @@ export function getScreen(data) {
     const mainButton = copyFirst ? button('Add here in Safari', { id: 'take' }) : button(action, { style: 'main', id: 'take' });
     const cover = shipped ? coverOf(id) : null;
 
-    main.innerHTML = `<section class="shared">
-      <div class="shared-head">${cover ? coverArt(cover) : ''}<div><h2>${esc(v.meta.title ?? 'Song')}</h2>${v.meta.artist ? `<p class="small">${esc(v.meta.artist)}</p>` : ''}</div></div>
-      <div class="shared-meta">${levelTag(v.level.level)}<span class="small">${words ? 'With words' : 'Chords only'}</span></div>
-      <div class="shared-chords">${v.unique.map((n) => chordTile(n)).join('')}</div>
-    </section>
+    main.innerHTML = `${sharedCard({ cover, title: v.meta.title, artist: v.meta.artist, level: v.level.level, words, chords: v.unique })}
     ${rule ? `<p class="get-rule">${rule}</p>` : ''}
     ${older.length ? checkChip('songs', older.length > 1 ? 'Also remove my older pasted copies' : 'Also remove my older pasted copy', true, { id: 'older' }) : ''}
     ${safari ? `<div class="get-safari"><p class="small">Using Picky from your home screen? It keeps its own songs. Copy this link, open Picky, tap Add song, then Paste.</p>${button('Copy link', { style: copyFirst ? 'main' : 'plain', id: 'copy' })}<p class="small" id="copied" role="status"></p></div>` : ''}

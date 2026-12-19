@@ -107,6 +107,7 @@ const GUITAR = {
   Cadd9: ['x32030', '-21-3-'], Gsus4: ['3x0013', '3---14'], G6: ['320000', '21----'], A7sus4: ['x02030', '--1-3-'],
   'G/B': ['x20003', '-1---3'], 'D/F#': ['200232', '1--243'], 'C/G': ['332010', '342-1-'], 'Am/G': ['302210', '3-241-'], 'C/B': ['x22010', '-23-1-'], 'A/C#': ['x42220', '-4123-'], 'C/E': ['032010', '-32-1-'], 'G/F#': ['220003', '12---3'],
   F: ['133211', '134211'], Bm: ['x24432', '-13421'], Bb: ['x13331', '-12341'],
+  Fadd9: ['xx3213', '--3214'],
 };
 // Movable shapes, root on the low E string or the A string.
 const MOVE_E = {
@@ -202,17 +203,21 @@ const UKE = {
   G: ['0232', '-132'], G7: ['0212', '-213'], D: ['2220', '123-'], Dm: ['2210', '231-'], Em: ['0432', '-321'], Gm: ['0231', '-231'],
   D7: ['2223', '1112'], E7: ['1202', '12-3'], E: ['4442', '2341'], Bb: ['3211', '3211'], Bm: ['4222', '3111'], B: ['4322', '3211'],
   Am7: ['0000', '----'], Cmaj7: ['0002', '---2'], Em7: ['0202', '-1-2'], Dm7: ['2213', '2314'], Fm: ['1013', '1-24'], Cm: ['0333', '-123'],
-  Eb: ['0331', '-231'], Ab: ['5343', '3121'], B7: ['2322', '1211'], 'F#m': ['2120', '213-'], Gsus4: ['0233', '-123'], Fmaj7: ['2413', '2413'],
+  Eb: ['0331', '-231'], Ab: ['5343', '3121'], B7: ['2322', '1211'], 'F#m': ['2120', '213-'], Gsus4: ['0233', '-123'], Fmaj7: ['5500', '23--'],
   'G#m': ['4342', '3241'],
 };
 // Other well-known ways to play a chord, offered when he taps it.
-const UKE_MORE = { D7: ['2020'], E: ['1402'], Bb: ['3211'], G: ['4235'], C: ['5433'], Am: ['2003'] };
-const GUITAR_MORE = { Em7: ['020000'], D7: ['x00212'], G: ['320033', '355433'], C: ['x35553'], Gsus4: ['330013'], B7: ['x24242'] };
+const UKE_MORE = { D7: ['2020'], E: ['1402'], Bb: ['3211'], G: ['4235'], C: ['5433'], Am: ['2003'], Fmaj7: ['2413'] };
+// The small F comes right after the full barre: the usual way out of it.
+const GUITAR_MORE = { F: ['xx3211'], Em7: ['020000'], D7: ['x00212'], G: ['320033', '355433'], C: ['x35553'], Gsus4: ['330013'], B7: ['x24242'] };
 
 const cache = new Map();
 // The ways he chose to play a chord, per instrument: { D7: '2,0,2,0' }.
 let chosen = { guitar: {}, ukulele: {} };
-export function setChosenShapes(map) { chosen = { guitar: { ...map?.guitar }, ukulele: { ...map?.ukulele } }; cache.clear(); }
+let stamp = 0;
+export function setChosenShapes(map) { chosen = { guitar: { ...map?.guitar }, ukulele: { ...map?.ukulele } }; cache.clear(); stamp++; }
+// Changes whenever his chosen shapes change, so a cached song knows it is stale.
+export const shapesStamp = () => stamp;
 export const shapeKey = (text) => { const c = parseChord(text); return c ? canonical(c)[0] : text; };
 export const shapeId = (shape) => shape.frets.map((f) => (f === null ? 'x' : f)).join(',');
 const fromId = (id) => { const frets = id.split(',').map((f) => (f === 'x' ? null : +f)); return withBarre({ frets, fingers: autoFingers(frets) }); };
@@ -278,9 +283,10 @@ function findShape(text, instrument) {
 
 const AWKWARD = {
   guitar: new Set(['B7', 'C7', 'G7', 'Fmaj7']),
-  ukulele: new Set(['D', 'Em', 'Gm']),
+  // Eb 0331 is a stretch, not a barre.
+  ukulele: new Set(['D', 'Em', 'Gm', 'Eb', 'D#']),
 };
-const HARD_UKE = new Set(['Bb', 'A#', 'Bm', 'E', 'Eb', 'D#']);
+const HARD_UKE = new Set(['Bb', 'A#', 'Bm', 'E']);
 
 export function shapeLevel(name, instrument) {
   const c = parseChord(name);
@@ -305,12 +311,15 @@ export function difficulty(names, { instrument = 'guitar', changesPerBar = 1, te
   const list = names.filter((n) => parseChord(n));
   if (!list.length) return { level: 1, reason: 'No chords yet', barres: [], points: {} };
   const distinct = [...new Set(list)];
+  // Power chords in a riff are one thing to learn, not one chord each.
+  const power = (n) => /^[A-G][#b♯♭]?5$/.test(n);
+  const count = distinct.filter((n) => !power(n)).length + (distinct.some(power) ? 1 : 0);
   const barres = distinct.filter((n) => shapeLevel(n, instrument) === 2);
   const share = list.filter((n) => barres.includes(n)).length / list.length;
   const awkward = distinct.filter((n) => shapeLevel(n, instrument) === 1);
   const points = {
     shape: barres.length ? (share > 0.25 ? 3 : 2) : awkward.length > 2 ? 1 : 0,
-    chords: distinct.length <= 3 ? 0 : distinct.length <= 5 ? 1 : distinct.length <= 8 ? 2 : 3,
+    chords: count <= 3 ? 0 : count <= 5 ? 1 : count <= 8 ? 2 : 3,
     // Chord changes per second at the song's tempo.
     speed: (() => { const perSecond = (changesPerBar * tempo) / beats / 60; return perSecond >= 1.2 ? 2 : perSecond >= 0.6 ? 1 : 0; })(),
     technique: (picking ? 1 : 0) + (riffs ? 1 : 0) + (meter ? 1 : 0),
@@ -321,13 +330,13 @@ export function difficulty(names, { instrument = 'guitar', changesPerBar = 1, te
   if (barres.length) level = Math.max(3, level);
   const why = [
     barres.length && `${barres.slice(0, 2).join(' and ')} barre`,
-    points.chords >= 2 && `${distinct.length} chords`,
+    points.chords >= 2 && `${count} chords`,
     points.speed === 2 && 'quick changes',
     picking && 'picking',
     riffs && 'riffs',
     meter && 'changing bars',
   ].filter(Boolean);
-  const reason = why.length ? why.slice(0, 2).join(', ') : `${distinct.length} open chord${distinct.length === 1 ? '' : 's'}`;
+  const reason = why.length ? why.slice(0, 2).join(', ') : `${count} open chord${count === 1 ? '' : 's'}`;
   return { level, reason, barres, points };
 }
 

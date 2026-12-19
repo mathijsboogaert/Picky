@@ -4,7 +4,7 @@ import { store, save, toggleFavourite } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { waveHeader } from '../ui/art.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
-import { drawn, button, iconButton, checkChip, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE } from '../ui/components.js';
+import { drawn, button, iconButton, checkChip, toggle, select, segmented, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, LEVELS, GUITAR_UKULELE, countChip } from '../ui/components.js';
 
 const FILTERS = {
   barre: ['No barre chords', (v) => !v.level.barres.length],
@@ -31,7 +31,7 @@ const row = (v) => `<li><a href="#song/${esc(v.id)}">${coverHidden(v.id) ? '' : 
 // The less used filters sit behind one button that counts how many are on.
 function moreButton() {
   const on = Object.keys(FILTERS).filter((k) => store.lib[k]).length;
-  return `<button type="button" class="chip ${on ? 'on' : ''}" id="filters" aria-expanded="${!!store.lib.more}" aria-controls="more">Filters${on ? ` ${on}` : ''}</button>`;
+  return countChip('Filters', on, { id: 'filters', 'aria-expanded': String(!!store.lib.more), 'aria-controls': 'more' });
 }
 
 function matches(v) {
@@ -85,7 +85,9 @@ export function songsScreen() {
   const lib = $('#lib');
   lib.scrollTop = scrolled;
   lib.addEventListener('scroll', () => { scrolled = lib.scrollTop; }, { passive: true });
-  $('#q').addEventListener('input', (e) => { query = e.target.value; drawRows(); });
+  // Waits for a short pause in typing before it filters again.
+  let typing = 0;
+  $('#q').addEventListener('input', (e) => { query = e.target.value; clearTimeout(typing); typing = setTimeout(drawRows, 150); });
   $('#sort').addEventListener('change', (e) => change('sort', e.target.value));
   onTap(lib, {
     '[data-plays]': (b) => {

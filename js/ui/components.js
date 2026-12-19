@@ -1,7 +1,7 @@
 // Every reusable piece of interface. Screens only put these together.
 import { $, esc } from './dom.js';
 import * as M from '../music.js';
-import { illustration } from './art.js';
+import { illustration, waveDock } from './art.js';
 
 // ---------- Controls ----------
 
@@ -47,6 +47,8 @@ export function stepper(name, value, lo, hi, label, text = value) {
 export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
 // A chip with a drawn icon that is on or off by itself, like a checkbox.
 export const checkChip = (name, text, on, rest = {}) => tap('chip check', `${drawn(name)}${esc(text)}`, { 'aria-pressed': String(!!on), ...rest });
+// A chip that opens more choices and counts how many of them are on.
+export const countChip = (text, count, rest = {}) => `<button type="button" class="chip ${count ? 'on' : ''}" ${attrs(rest)}>${esc(text)}${count ? ` ${count}` : ''}</button>`;
 // Guitar and ukulele always show their drawn icon, wherever they can be chosen.
 export const GUITAR_UKULELE = [['guitar', 'Guitar', 'guitar'], ['ukulele', 'Ukulele', 'ukulele']];
 
@@ -175,3 +177,28 @@ export function tabDrawing(lines) {
 }
 
 export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;
+
+// The shapes on top of a song, each a button, and Choose with how many are learned.
+// known: name => whether he has learned it.
+export const chordStrip = (names, inst, known) => {
+  const hidden = names.filter(known).length;
+  return `<div class="reel">${names.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, inst)}</button>`).join('')}</div><button type="button" id="choose">Choose${hidden ? `<small>${hidden} learned</small>` : ''}</button>`;
+};
+// One chord in Chords on top: pressed while it stays on top.
+export const chooseCard = (name, inst, onTop) => `<button type="button" data-chord="${esc(name)}" aria-pressed="${onTop}">${chordCard(name, inst)}<em></em></button>`;
+
+// The song screen's dock: Auto-scroll and Follow me, or while playing Now and Next.
+// before: a notice or note above it, as HTML.
+export const songDock = ({ playing, asking = false, before = '' }) => (playing
+  ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
+  : `${before}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto', icon: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking })}</div>`);
+
+// A shared song before it is saved: cover, title, level, words or not, and its chords.
+export const sharedCard = ({ cover, title, artist, level, words, chords }) => `<section class="shared">
+      <div class="shared-head">${cover ? coverArt(cover) : ''}<div><h2>${esc(title ?? 'Song')}</h2>${artist ? `<p class="small">${esc(artist)}</p>` : ''}</div></div>
+      <div class="shared-meta">${levelTag(level)}<span class="small">${words ? 'With words' : 'Chords only'}</span></div>
+      <div class="shared-chords">${chords.map((n) => chordTile(n)).join('')}</div>
+    </section>`;
+
+// The tuner's field for one string: the drawing while idle, the needle drawn into the svg.
+export const tunerField = () => `<div class="one-string">${illustration('tuner')}<svg viewBox="0 0 390 300" aria-hidden="true"></svg><span class="side low">Too low</span><span class="side high">Too high</span></div>`;

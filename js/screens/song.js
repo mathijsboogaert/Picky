@@ -6,8 +6,7 @@ import { takeNote, shareSong } from '../share.js';
 import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
-import { waveDock } from '../ui/art.js';
-import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, chordCard, coverArt } from '../ui/components.js';
+import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
@@ -27,15 +26,13 @@ export function songScreen(id) {
   const tempo = () => clamp(parseFloat(v.meta.tempo) || 90, 30, 260);
   const speed = () => p.speed ?? (tempo() > FAST ? 0.6 : 1);
   const pattern = () => parseStrum(p.strum ?? v.meta.strum, v.meta.time);
-  // A picking pattern is written for the song's own instrument.
-  const ownPick = (text) => (v.inst === (v.meta.instrument === 'ukulele' ? 'ukulele' : v.inst) ? text : null);
   // A strummed song has no picking of its own: show the strum as whole chords,
   // a down stroke on every string of the chord, an up stroke on the top three.
   const strumAsChords = () => {
     const all = v.inst === 'ukulele' ? '1+2+3+4' : '1+2+3+4+5+6';
     return pattern().map((s) => (s === 'D' ? all : s === 'U' ? '1+2+3' : '-')).join(' ');
   };
-  const picking = () => parsePick(p.pick?.[v.inst] ?? ownPick(v.meta.pick) ?? strumAsChords(), v.meta.time, v.inst);
+  const picking = () => parsePick(p.pick?.[v.inst] ?? v.meta.pick ?? strumAsChords(), v.meta.time, v.inst);
   // How the music is shown: chords above words, strumming or picking in bars,
   // or mixed: each part as the song says.
   const mixed = () => mixes(v.song);
@@ -43,7 +40,7 @@ export function songScreen(id) {
   const views = () => [['chords', 'Chords'], ['strum', 'Strum'], ['pick', 'Pick'], ...(mixed() ? [['mix', 'Mixed']] : [])];
   const part = (st) => {
     const kind = st.view ?? v.meta.view ?? 'strum';
-    if (kind === 'pick') return { kind, pattern: parsePick(ownPick(st.pick) ?? p.pick?.[v.inst] ?? ownPick(v.meta.pick), v.meta.time, v.inst), inst: v.inst };
+    if (kind === 'pick') return { kind, pattern: parsePick(st.pick ?? p.pick?.[v.inst] ?? v.meta.pick, v.meta.time, v.inst), inst: v.inst };
     if (kind === 'strum') return { kind, pattern: parseStrum(st.strum ?? p.strum ?? v.meta.strum, v.meta.time) };
     return null;
   };
@@ -52,7 +49,18 @@ export function songScreen(id) {
 
   // ---------- Drawing ----------
 
+  // A change while playing (a new shape, a chord learned) only redraws the
+  // strip and the dock; the rest follows when he stops.
+  let stale = false;
   function draw() {
+    if (player?.playing) {
+      v = view(findSong(id));
+      stale = true;
+      drawStrip();
+      mark();
+      return;
+    }
+    stale = false;
     const top = paper.scrollTop;
     const place = player?.place ?? 0;
     v = view(findSong(id));
@@ -73,7 +81,7 @@ export function songScreen(id) {
     const hidden = v.unique.filter(known).length;
     $('#strip').className = 'strip';
     $('#strip').dataset.open = v.unique.length - hidden;
-    $('#strip').innerHTML = `<div class="reel">${v.unique.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, v.inst)}</button>`).join('')}</div><button type="button" id="choose">Choose${hidden ? `<small>${hidden} learned</small>` : ''}</button>`;
+    $('#strip').innerHTML = chordStrip(v.unique, v.inst, known);
     fold();
   }
   // Past the top, learned chords fold away to give the song more room.
@@ -88,6 +96,7 @@ export function songScreen(id) {
 
   let shownMode = null;
   function drawState() {
+    if (stale && player.mode === 'idle') { draw(); return; }
     if (shownMode !== `${player.mode}${blocked}`) { shownMode = `${player.mode}${blocked}`; drawFrame(); }
     app.classList.toggle('playing', player.playing);
     fold();
@@ -109,11 +118,9 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
     const asking = mode === 'asking';
-    $('#dock').innerHTML = playing
-      ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
-      : `${blocked ? notice(micHelp(blocked)) : note ? noteHtml() : ''}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto', icon: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking })}</div>`;
+    $('#dock').innerHTML = songDock({ playing, asking, before: blocked ? notice(micHelp(blocked)) : note ? noteHtml() : '' });
   }
 
   function noteHtml() {
@@ -208,8 +215,12 @@ export function songScreen(id) {
     '#choose': chooseChords,
     '#undo': () => {
       const old = note?.old;
-      store.mine = old ? [...store.mine.filter((x) => x.id !== id), { id, source: old }] : store.mine;
-      if (old && save()) { note = null; shownMode = null; draw(); }
+      if (!old) return;
+      const before = store.mine;
+      store.mine = [...store.mine.filter((x) => x.id !== id), { id, source: old }];
+      if (save()) { note = null; shownMode = null; draw(); return; }
+      store.mine = before;
+      showNote({ kind: 'said', text: 'Phone full. Your version is not back.' });
     },
     '#band': async () => { const song = findSong(id); showNote({ kind: 'said', text: await shareSong({ id, source: song.source, title: v.meta.title, shipped: isShipped(id) }) }); },
     '[data-shape]': (b) => showShape(b.dataset.shape),
@@ -226,7 +237,7 @@ export function songScreen(id) {
 
   function showShape(name) { chordPanel(name, v.inst, () => { shownMode = null; draw(); }); }
   function chooseChords() {
-    const card = (n) => `<button type="button" data-chord="${esc(n)}" aria-pressed="${!store.known[v.inst].includes(n)}">${chordCard(n, v.inst)}<em></em></button>`;
+    const card = (n) => chooseCard(n, v.inst, !store.known[v.inst].includes(n));
     const panel = sheet.open('Chords on top', `<p class="small">Keep the chords you are still learning on top. Your choice counts for every song.</p><div class="choose">${v.unique.map(card).join('')}</div>`);
     onTap(panel, {
       '[data-chord]': (b) => {

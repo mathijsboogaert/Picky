@@ -64,7 +64,7 @@ select option { background: var(--raised); color: var(--ink); }
 
 /* Panel */
 dialog { border: 0; padding: 0; color: var(--ink); background: var(--raised); width: min(100%, 560px); max-width: none; max-height: 88dvh; margin: auto auto 0; border-radius: 16px 16px 0 0; overflow-y: auto; overscroll-behavior: contain; }
-dialog::backdrop { background: rgba(11, 9, 7, .6); }
+dialog::backdrop { background: var(--backdrop); }
 .panel { padding: 12px var(--gutter) calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 6px; }
 .panel > header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
 .panel h2 { font: 400 1.375rem/1.1 var(--font-display); letter-spacing: -.015em; }
@@ -163,6 +163,9 @@ dialog::backdrop { background: rgba(11, 9, 7, .6); }
 .level-pick { flex: none; display: grid; justify-items: center; gap: 3px; margin-left: auto; }
 .level-pick .neck { height: 26px; border-radius: 5px; }
 .level-pick .neck > * { width: 19px; }
+/* Each fret is narrow, so its tap area reaches 44px tall above and below the neck. */
+.level-pick .neck > button { position: relative; }
+.level-pick .neck > button::before { content: ""; position: absolute; inset: -9px 0; }
 .level-pick .neck > *::after { width: 6px; height: 6px; }
 .level-pick .neck > .on::after { width: 12px; height: 12px; }
 .level-pick > span:last-child { font-size: .75rem; color: var(--muted); }

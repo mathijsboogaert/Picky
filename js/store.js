@@ -3,7 +3,7 @@ import { setChosenShapes, shapeKey } from './music.js';
 const KEY = 'picky';
 const DEFAULTS = {
   size: 19, // text size
-  lib: { inst: 'all', sort: 'recent' },
+  lib: { sort: 'recent' },
   tuner: { inst: 'guitar', low: false },
 };
 
@@ -12,13 +12,40 @@ const strings = (x) => (Array.isArray(x) ? x.filter((n) => typeof n === 'string'
 const textMap = (x) => (isObject(x) ? Object.fromEntries(Object.entries(x).filter(([, v]) => typeof v === 'string')) : {});
 const songs = (x) => (Array.isArray(x) ? x.filter((s) => typeof s?.id === 'string' && /^[a-z0-9-]+$/.test(s.id) && typeof s.source === 'string').map(({ id, source }) => ({ id, source })) : []);
 
-function read() {
+const INSTRUMENTS = ['guitar', 'ukulele'];
+// Capo and key are kept per instrument, like the picking: { guitar: 2, ukulele: 0 }.
+const perInstrument = (x) => {
+  if (typeof x === 'number') return { guitar: x, ukulele: x }; // older: one number for both
+  return isObject(x) ? Object.fromEntries(INSTRUMENTS.filter((k) => typeof x[k] === 'number').map((k) => [k, x[k]])) : undefined;
+};
+
+// Brings data saved by an older Picky up to date.
+export function migrate(saved) {
+  if (!isObject(saved)) return {};
+  const lib = isObject(saved.lib) ? { ...saved.lib } : {};
+  // The library once showed guitar, ukulele or all; now each is ticked on or off.
+  if ('inst' in lib) {
+    if (!Array.isArray(lib.plays) && INSTRUMENTS.includes(lib.inst)) lib.plays = [lib.inst];
+    delete lib.inst;
+  }
+  if (Array.isArray(lib.plays)) lib.plays = lib.plays.filter((k) => INSTRUMENTS.includes(k));
+  const prefs = {};
+  for (const [id, p] of Object.entries(isObject(saved.prefs) ? saved.prefs : {})) {
+    if (!isObject(p)) continue;
+    const { inst, ...rest } = p; // a per song instrument is no longer used
+    for (const k of ['capo', 'steps']) { const v = perInstrument(rest[k]); if (v && Object.keys(v).length) rest[k] = v; else delete rest[k]; }
+    prefs[id] = rest;
+  }
+  return { ...saved, lib, prefs };
+}
+
+export function read() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: start fresh */ }
-  if (!isObject(saved)) saved = {};
+  saved = migrate(saved);
   return {
     mine: songs(saved.mine), // pasted songs: { id, source }
-    prefs: isObject(saved.prefs) ? saved.prefs : {}, // per song: inst, capo, steps, strums, strum, speed, fav, played
+    prefs: saved.prefs ?? {}, // per song: capo and steps per instrument, pick per instrument, show, strum, speed, fav, played
     known: { guitar: strings(saved.known?.guitar), ukulele: strings(saved.known?.ukulele) }, // learned chords
     shapes: { guitar: textMap(saved.shapes?.guitar), ukulele: textMap(saved.shapes?.ukulele) }, // how he plays a chord: { D7: '2,0,2,0' }
     size: saved.size >= 14 && saved.size <= 34 ? saved.size : DEFAULTS.size,
@@ -34,10 +61,11 @@ export function save() {
 }
 export const prefs = (id) => (isObject(store.prefs[id]) ? store.prefs[id] : (store.prefs[id] = {}));
 
+// Returns whether it is a favourite now; unchanged when the phone could not save it.
 export function toggleFavourite(id) {
   const p = prefs(id);
   p.fav = !p.fav;
-  save();
+  if (!save()) p.fav = !p.fav;
   return p.fav;
 }
 export function setKnown(inst, name, on) {
@@ -67,6 +95,17 @@ export function restore(text) {
   for (const inst of ['guitar', 'ukulele']) store.shapes[inst] = { ...textMap(d.shapes?.[inst]), ...store.shapes[inst] };
   setChosenShapes(store.shapes);
   for (const [id, p] of Object.entries(isObject(d.prefs) ? d.prefs : {})) if (p?.fav) prefs(id).fav = true;
-  if (!save()) { Object.assign(store, JSON.parse(before)); throw new Error('Phone full'); }
+  if (!save()) { Object.assign(store, JSON.parse(before)); setChosenShapes(store.shapes); throw new Error('Phone full'); }
   return added.length;
+}
+
+// Deletes one of his own songs with its settings. False when the phone could not save.
+export function deleteSong(id) {
+  const before = { mine: store.mine, p: store.prefs[id] };
+  store.mine = store.mine.filter((s) => s.id !== id);
+  delete store.prefs[id];
+  if (save()) return true;
+  store.mine = before.mine;
+  if (before.p) store.prefs[id] = before.p;
+  return false;
 }
