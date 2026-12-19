@@ -67,6 +67,11 @@ export const GUITAR_UKULELE = [['guitar', 'Guitar', 'guitar'], ['ukulele', 'Ukul
 // The one instrument switch: library, Chords, Tuner and Add. both: Add and Edit
 // also offer a song for both, its two icons overlapped. value can be a list:
 // the library turns guitar and ukulele on and off one by one, both or one of them.
+// The library's own instrument picks: guitar and ukulele each on or off, both may be on.
+// Not the one-of-two switch: greyed out when off, outlined in the instrument's colour when on.
+export const instrumentPicks = (on) => `<div class="inst-picks" role="group" aria-label="Show songs for">${GUITAR_UKULELE.map(([v, t, icon]) =>
+  `<button type="button" class="inst-pick inst-${v}" data-inst="${v}" aria-pressed="${on.includes(v)}">${drawn(icon)}${t}</button>`).join('')}</div>`;
+
 export function instrumentSwitch(value, { both = false } = {}) {
   const options = [...GUITAR_UKULELE, ...(both ? [['both', 'Both']] : [])];
   const on = (v) => (Array.isArray(value) ? value.includes(v) : v === value);

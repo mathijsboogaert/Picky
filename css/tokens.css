@@ -78,6 +78,8 @@
   /* Printed colour under the drawn icons: light enough for the ink line (7:1 or more). */
   --print-tomato: #F08C73; --print-green: #86C39A; --print-cobalt: #93A8EC;
   --print-mustard: #F2C55C; --print-orange: #F5A36B; --print-olive: #BFC18A;
+  /* The library's guitar and ukulele picks: an outline in the instrument's own colour. */
+  --inst-guitar: #A86F00; --inst-ukulele: #2E7D4F;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -85,6 +87,8 @@
     color-scheme: dark;
     --print-tomato: #9E3424; --print-green: #2E5B40; --print-cobalt: #3A4F96;
     --print-mustard: #8A6418; --print-orange: #9A4A20; --print-olive: #55573A;
+  --inst-guitar: #F2C55C; --inst-ukulele: #86C39A;
+    --inst-guitar: #F2C55C; --inst-ukulele: #86C39A;
     --page: #191511;
     --sheet: #221D18;
     --raised: #302923;

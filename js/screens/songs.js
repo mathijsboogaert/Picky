@@ -4,7 +4,7 @@ import { store, save, toggleFavourite, setInstrument } from '../store.js';
 import { allSongs, view } from '../songs.js';
 import { waveHeader } from '../ui/art.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
-import { drawn, button, iconButton, toggle, setTicked, select, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, levelSlider, instrumentSwitch, countChip } from '../ui/components.js';
+import { drawn, button, iconButton, toggle, setTicked, select, pressOne, favouriteButton, levelTag, capoTag, emptyState, coverArt, tabBar, levelPicker, levelSlider, instrumentSwitch, instrumentPicks, countChip } from '../ui/components.js';
 
 const FILTERS = {
   barre: ['No barre chords', (v) => !v.level.barres.length],
@@ -77,7 +77,7 @@ export function songsScreen() {
   app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
     <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
     <div class="lib-tools">
-      ${instrumentSwitch(shows())}${levelPicker(L.level ?? 0)}
+      ${instrumentPicks(shows())}${levelPicker(L.level ?? 0)}
       <div class="lib-row"><label class="search">${drawn('search')}<input class="field" id="q" type="search" placeholder="Song, artist, chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off"></label>${moreButton()}</div>
       <div class="chips" id="more" ${L.more ? '' : 'hidden'}>${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}</div>
     </div>

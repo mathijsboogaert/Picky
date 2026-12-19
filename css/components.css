@@ -200,5 +200,15 @@ dialog::backdrop { background: var(--backdrop); }
 /* A quiet line with links: small and muted, the links in ink. */
 .quiet-links { font: var(--t-small); color: var(--muted); }
 .quiet-link { display: inline-block; padding: 12px 0; margin: -12px 0; font: inherit; color: var(--ink); text-decoration: underline 1px; text-underline-offset: 3px; }
-/* Two instruments on side by side: a thin line keeps them two buttons. */
-.inst-switch [aria-pressed=true] + [aria-pressed=true] { box-shadow: inset 1.5px 0 0 var(--edge); }
+
+/* Library instrument picks: two buttons, each on or off. Off is greyed out; on is outlined
+   in the instrument's own colour with its print showing. */
+.inst-picks { display: flex; gap: 8px; }
+.inst-pick { flex: 1; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-chip); border: 2px solid var(--line); background: transparent; color: var(--muted); font: var(--t-ui); font-weight: 700; }
+.inst-pick svg.drawn { width: 22px; height: 22px; }
+.inst-pick .print { opacity: 0; }
+.inst-pick[aria-pressed=false] { opacity: .7; }
+.inst-pick[aria-pressed=true] { color: var(--ink); border-width: 2.5px; }
+.inst-pick[aria-pressed=true] .print { opacity: 1; }
+.inst-guitar[aria-pressed=true] { border-color: var(--inst-guitar); }
+.inst-ukulele[aria-pressed=true] { border-color: var(--inst-ukulele); }
