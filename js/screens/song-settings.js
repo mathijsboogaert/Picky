@@ -60,16 +60,16 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
     const best = easiestCapo(v.names.map((n) => transposeChord(n, v.capo)), v.inst);
     const changed = v.steps || v.capo !== v.baseCapo;
     const panel = sheet.open('Song settings', [
+      settingGroup('Playing'),
+      v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
+      settingRow('Key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
+      v.inst === 'guitar' && best !== v.capo ? settingRow('Make it easier', `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier' })) : '',
+      patternRows(v),
       settingGroup('Words and sharing'),
       wordsRow(v),
       settingRow('Share with your band', `<span id="share-note" role="status">${v.song.lines.some((l) => l.type === 'line' && !l.bare) ? 'Sends a link with your words and timing' : 'Sends a link to this song'}</span>`, button('Share', { id: 'share', icon: 'share' })),
       !v.mine ? '' : isShipped(id) ? settingRow('Picky\'s chart', 'Removes your words and changes from this phone', button('Go back', { style: 'danger', id: 'go-back' }))
         : settingRow('This song', 'On this phone only', button('Delete', { style: 'danger', id: 'delete' })),
-      settingGroup('Playing'),
-      patternRows(v),
-      v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
-      settingRow('Key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
-      v.inst === 'guitar' && best !== v.capo ? settingRow('Make it easier', `${best ? `Capo ${best}` : 'No capo'}, same key, simpler shapes`, button('Do it', { id: 'easier' })) : '',
       settingGroup('Look'),
       settingRow('Text size', '', stepper('size', store.size, 14, 34, 'Text size')),
       settingRow('Album cover', `<span id="cover-note">${coverStatus(id)}</span>`, `<div class="row-buttons">${coverOf(id) && !coverOf(id).url ? button('Remove', { id: 'cover-drop' }) : !coverOf(id) && !coverHidden(id) ? button('Try again', { id: 'cover-retry' }) : ''}<label class="btn plain">Own picture<input type="file" accept="image/*" id="cover-file" hidden></label>${button(coverHidden(id) ? 'Show' : 'Hide', { id: 'cover-hide' })}</div>`),

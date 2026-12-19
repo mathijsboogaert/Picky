@@ -1,7 +1,7 @@
 // Draws a song: words with chords above them, or strumming or picking in bars.
 import { esc } from './dom.js';
 import { strumsFor, beatsInBar } from '../chordpro.js';
-import { chordTile, strumArrow, countLabel, pickDots, pickLabel, tabDrawing } from './components.js';
+import { chordTile, strumArrow, countLabel, pickDots, pickLabel, tabDrawing, barGrid, restRow } from './components.js';
 
 const directions = (slots) => slots.filter((s) => s !== '-').map((s) => (s === 'D' ? 'down' : 'up')).join(' ');
 
@@ -96,7 +96,8 @@ export function sheetMusic({ song, events, play }) {
     switch (line.type) {
       case 'section': counted = false; return `<h2>${esc(line.text)}</h2>`;
       case 'style': style = { ...style, [line.key]: line.value }; counted = false; return '';
-      case 'note': return `<p class="note">${esc(line.text)}</p>`;
+      // A swing hint only matters where strums are drawn.
+      case 'note': return /^swing/i.test(line.text) && playNow()?.kind !== 'strum' ? '' : `<p class="note">${esc(line.text)}</p>`;
       case 'tab': {
         if (song.lines[li - 1]?.type === 'tab') return '';
         let end = li;
@@ -106,11 +107,16 @@ export function sheetMusic({ song, events, play }) {
       case 'gap': return '<div class="gap"></div>';
       case 'rest': {
         const at = eventAt(li, 0);
-        return at ? `<div class="line" data-l="${li}"><button type="button" class="wait" data-i="${at.i}">Wait ${Math.round(line.beats / beatsInBar(time))} bars</button></div>` : '';
+        const bars = Math.round(line.beats / beatsInBar(time));
+        // A chart in Chords shows a rest as a bar of silence.
+        if (!playNow()) return `<div class="line timed" data-l="${li}">${restRow(bars, time, at ? { 'data-i': at.i } : { disabled: true })}</div>`;
+        return at ? `<div class="line" data-l="${li}"><button type="button" class="wait" data-i="${at.i}">Wait ${bars} bars</button></div>` : '';
       }
       default: {
         const own = line.parts.map((_, pi) => eventAt(li, pi)).filter(Boolean);
         const now = playNow();
+        // A chart line without words shows its timing: bars and beats.
+        if (!now && line.bare && own.length) return `<div class="line timed" data-l="${li}">${barGrid(own, time)}</div>`;
         if (!now || !own.length) return wordLine(line, li, eventAt, null);
         if (!counted || across === null) across = barsOf(li);
         const html = barLine(line, own, li, now, time, !counted, across);

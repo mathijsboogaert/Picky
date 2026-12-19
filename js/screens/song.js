@@ -6,7 +6,7 @@ import { takeNote, shareSong } from '../share.js';
 import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
-import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
+import { button, iconButton, segmented, quietLinks, fitTiles, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
@@ -68,7 +68,8 @@ export function songScreen(id) {
     player = new Player({ events, tempo: tempo(), capo: v.capo, speed, onMove: moved, onState: drawState, onStrum: strum });
     player.place = clamp(place, 0, Math.max(0, events.length - 1));
     const wordless = !v.mine && !v.song.lines.some((l) => l.type === 'line' && !l.bare) && v.meta.artist !== 'Picky';
-    paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? `<div class="words-row">${button('Add the words', { href: `#words/${id}`, icon: 'plus' })}${button('Find the lyrics', { icon: 'search', href: lyricsLink(v), target: '_blank', rel: 'noopener' })}</div>` : ''}${sheetMusic({ song: v.song, events, play: play() })}</div>`;
+    paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? `<div class="words-row">${quietLinks('No words yet. [Add the words] or [find the lyrics].', [{ href: `#words/${id}` }, { href: lyricsLink(v), target: '_blank', rel: 'noopener' }])}</div>` : ''}${sheetMusic({ song: v.song, events, play: play() })}</div>`;
+    fitTiles(paper);
     paper.scrollTop = top;
     drawStrip();
     drawState();
@@ -84,13 +85,15 @@ export function songScreen(id) {
     $('#strip').innerHTML = chordStrip(v.unique, v.inst, known);
     fold();
   }
-  // Past the top, learned chords fold away to give the song more room.
+  // Past the top, learned chords fold away to give the song more room, and so
+  // do the facts and the view switch.
   function fold() {
     const strip = $('#strip');
     const was = strip.classList.contains('down');
     const down = app.classList.contains('playing') || paper.scrollTop > (was ? 8 : 40);
     strip.classList.toggle('down', down);
     strip.classList.toggle('none', down && strip.dataset.open === '0');
+    $('.song-head')?.classList.toggle('folded', down);
   }
   paper.addEventListener('scroll', fold, { passive: true });
 
@@ -118,10 +121,24 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${instrumentButton()}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="song-head ${$('.song-head.folded') || paper.scrollTop > 40 ? 'folded' : ''}"><div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo, { id: 'capo-tag', 'aria-label': `Capo ${v.capo}. ${soundsLike(v)}. Opens song settings` })}${isYourVersion(id) ? versionTag() : ''}${instrumentButton()}</div>
+        <div class="view-row">${segmented('show', views(), shown(), 'Show')}</div></div>`;
+    fitFacts();
     const asking = mode === 'asking';
     $('#dock').innerHTML = songDock({ playing, asking, before: blocked ? notice(micHelp(blocked)) : note ? noteHtml() : '' });
   }
+
+  // The facts stay on one line: Your version gives way first (it is in the settings too).
+  function fitFacts() {
+    const facts = $('.facts');
+    const tag = $('.facts .version-tag');
+    if (!facts || !tag) return;
+    tag.hidden = false;
+    tag.hidden = facts.scrollWidth > facts.clientWidth + 1;
+  }
+  const fitAll = () => { fitFacts(); fitTiles(paper); };
+  addEventListener('resize', fitAll);
+  document.fonts?.ready.then(() => { if (paper.isConnected) fitTiles(paper); });
 
   function noteHtml() {
     if (note.kind === 'replaced') return flash('Replaced your version.', button('Undo', { id: 'undo' }));
@@ -142,8 +159,8 @@ export function songScreen(id) {
       if (!coverHidden(id)) findCover(v).then((found) => { if (found && !player.playing) { shownMode = null; drawState(); } });
       return '';
     }
-    if (!c.url) return `<span class="cover-link">${coverArt(c)}</span>`;
-    return `<a class="cover-link" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music${c.album ? `, from ${esc(c.album)}` : ''}">${coverArt(c)}</a>`;
+    if (!c.url) return `<span class="cover-link">${coverArt(c, '', { drop: true })}</span>`;
+    return `<a class="cover-link" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music${c.album ? `, from ${esc(c.album)}` : ''}">${coverArt(c, '', { drop: true })}</a>`;
   }
 
   // A song for both: switch it between guitar and ukulele, for the whole app.
@@ -208,7 +225,7 @@ export function songScreen(id) {
 
   onTap($('.screen'), {
     '[data-fav]': (b) => b.setAttribute('aria-pressed', toggleFavourite(id)),
-    '#settings': () => songSettings({ id, view: () => v, pattern, picking, shown, views, redraw: () => { shownMode = null; draw(); } }),
+    '#settings, #capo-tag': () => songSettings({ id, view: () => v, pattern, picking, shown, views, redraw: () => { shownMode = null; draw(); } }),
     '[data-show]': (b) => { p.show = b.dataset.show; delete p.strums; save(); shownMode = null; draw(); },
     '#auto': () => start('auto'),
     '#follow': () => start('follow'),
@@ -255,5 +272,5 @@ export function songScreen(id) {
   }
 
   draw();
-  return () => { note = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
+  return () => { removeEventListener('resize', fitAll); note = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
 }

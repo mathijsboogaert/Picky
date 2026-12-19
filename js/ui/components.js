@@ -121,7 +121,8 @@ export function levelSlider(pick, changed) {
     e.preventDefault();
   });
 }
-export const capoTag = (n) => (n ? `<span class="capo">${drawn('capo')}Capo <span class="num">${n}</span></span>` : '');
+// rest: makes it a button, as on the song screen where it opens the settings.
+export const capoTag = (n, rest = null) => (!n ? '' : rest ? tap('capo', `${drawn('capo')}Capo <span class="num">${n}</span>`, rest) : `<span class="capo">${drawn('capo')}Capo <span class="num">${n}</span></span>`);
 // A shipped song he changed on this phone. Quiet text: the song screen's colour belongs to the chords.
 export const versionTag = () => '<span class="version-tag">Your version</span>';
 
@@ -135,6 +136,13 @@ export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(
 // A small heading that groups the rows of a settings panel.
 export const settingGroup = (title) => `<h3 class="set-group">${esc(title)}</h3>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
+// A quiet line with links in it: each [text] in the line becomes a link, with
+// the attributes of the next entry in links ({ href, target, ... } or { id } for a button).
+export function quietLinks(text, links) {
+  let n = 0;
+  const html = esc(text).replace(/\[([^\]]+)\]/g, (_, word) => { const a = links[n++] ?? {}; return a.href ? `<a class="quiet-link" ${attrs(a)}>${word}</a>` : `<button type="button" class="quiet-link" ${attrs(a)}>${word}</button>`; });
+  return `<p class="quiet-links">${html}</p>`;
+}
 export const notice = ([title, text]) => `<div class="notice" role="alert"><h2>${title}</h2><p>${text}</p></div>`;
 // A short note in the dock, with one action. Gone on the next tap elsewhere.
 export const flash = (text, actionHtml = '') => `<div class="flash" role="status"><p>${esc(text)}</p>${actionHtml}</div>`;
@@ -165,7 +173,8 @@ export const sheet = {
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) sheet.close(); });
 
 // An album cover, or an empty square of the same size while there is none.
-export const coverArt = (c, cls = '') => (c ? `<img class="cover ${cls}" src="${esc(c.art)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">` : `<span class="cover none ${cls}" aria-hidden="true"></span>`);
+// drop: a picture that does not load takes its place with it (no empty slot).
+export const coverArt = (c, cls = '', { drop = false } = {}) => (c ? `<img class="cover ${cls}" src="${esc(c.art)}" alt="" loading="lazy" decoding="async" onerror="${drop ? 'this.parentElement.hidden=true' : 'this.style.visibility=\'hidden\''}">` : `<span class="cover none ${cls}" aria-hidden="true"></span>`);
 
 // ---------- Chords ----------
 
@@ -174,7 +183,7 @@ export const coverArt = (c, cls = '') => (c ? `<img class="cover ${cls}" src="${
 // kind: '' (above words), 'mid', 'big', 'strum down' or 'strum up'
 export function chordTile(name, kind = '', rest = null) {
   const k = M.chordLook(name);
-  const cls = ['tile', k.pc === null ? '' : `root-${k.pc}`, k.shade, kind, k.root.length > 2 ? 'root3' : '', k.extra.length > 4 ? 'extra5' : ''].filter(Boolean).join(' ');
+  const cls = ['tile', k.pc === null ? '' : `root-${k.pc}`, k.shade, kind, k.root.length > 2 ? 'root3' : k.root.length === 2 ? 'root2' : '', k.extra.length > 4 ? 'extra5' : ''].filter(Boolean).join(' ');
   const inner = `<b>${esc(k.root)}</b>${k.extra ? `<small>${esc(k.extra)}</small>` : ''}`;
   return rest ? tap(cls, inner, { 'aria-label': name, ...rest }) : `<i class="${cls}">${inner}</i>`;
 }
@@ -240,12 +249,73 @@ export function tabDrawing(lines) {
 
 export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;
 
-// The shapes on top of a song, each a button, and Choose with how many are learned.
+// The shapes on top of a song, each a button, and Choose at the right edge:
+// the cards slide under it. How many are learned is only said, not shown.
 // known: name => whether he has learned it.
 export const chordStrip = (names, inst, known) => {
   const hidden = names.filter(known).length;
-  return `<div class="reel">${names.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, inst)}</button>`).join('')}</div><button type="button" id="choose">Choose${hidden ? `<small>${hidden} learned</small>` : ''}</button>`;
+  return `<div class="reel">${names.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, inst)}</button>`).join('')}</div><button type="button" id="choose" aria-label="Choose chords on top${hidden ? `, ${hidden} learned` : ''}">${drawn('chords')}<span>Choose</span></button>`;
 };
+
+// ---------- Timing ----------
+
+const beatsPerBar = (time) => { const [n, d] = String(time ?? '4/4').split('/').map(Number); return n && d ? (n * 4) / d : 4; };
+
+// One bar of beat dots: filled while a chord sounds, a hollow ring for silence.
+export const beatDots = (beats) => `<span class="beat-dots" aria-hidden="true">${beats.map((on) => `<i class="${on ? 'on' : ''}"></i>`).join('')}</span>`;
+// A line of a chart without words, as bars: two to a row, every beat a column.
+// A chord tile starts at its beat and spans its beats; a chord that runs into
+// the next row starts that row again. events: [{ event, i }] with beats.
+export function barGrid(events, time) {
+  const perBar = beatsPerBar(time);
+  const total = events.reduce((sum, { event }) => sum + event.beats, 0);
+  const bars = Math.max(1, Math.ceil(total / perBar - 1e-9));
+  const across = perBar * 2;
+  const rows = [];
+  for (let r = 0; r * 2 < bars; r++) {
+    const from = r * across;
+    const barsHere = Math.min(2, bars - r * 2);
+    const to = from + barsHere * perBar;
+    let at = 0;
+    const tiles = [];
+    const sounding = Array(barsHere * perBar).fill(false);
+    for (const { event, i } of events) {
+      const start = at;
+      const end = at + event.beats;
+      at = end;
+      const a = Math.max(start, from);
+      const b = Math.min(end, to);
+      if (b <= a) continue;
+      // Beats can be halves: a tile covers the columns it starts in up to where it ends.
+      const c0 = Math.floor(a - from + 1e-9);
+      const c1 = Math.max(c0 + 1, Math.ceil(b - from - 1e-9));
+      for (let k = c0; k < c1; k++) sounding[k] = true;
+      // Tied over a bar line: the name sits in the middle of the larger part.
+      const n = c1 - c0;
+      const line = Math.floor(c0 / perBar + 1) * perBar;
+      const left = line - c0;
+      const shift = line < c1 ? (left >= n - left ? `padding-right:${(((n - left) / n) * 100).toFixed(1)}%` : `padding-left:${((left / n) * 100).toFixed(1)}%`) : null;
+      tiles.push(`<span class="bar-chord${n === 1 ? ' one' : ''}" style="grid-column:${c0 + 1} / ${c1 + 1}">${chordTile(event.name, '', { 'data-i': i, style: shift, ...(start < from ? { tabindex: '-1' } : {}) })}</span>`);
+    }
+    const barEls = Array.from({ length: barsHere }, (_, k) => `<span class="bar${k === barsHere - 1 ? ' end' : ''}" style="grid-column:${k * perBar + 1} / span ${perBar}">${beatDots(sounding.slice(k * perBar, (k + 1) * perBar))}</span>`).join('');
+    rows.push(`<div class="bar-grid" style="--beats:${perBar}">${barEls}${tiles.join('')}</div>`);
+  }
+  return rows.join('');
+}
+// A chart tile whose name does not fit on one line, even with the small part at
+// its smallest, stacks it: the root on top, the small part under it. Never cut.
+export function fitTiles(root) {
+  for (const t of root.querySelectorAll('.bar-chord .tile')) {
+    t.classList.remove('stack', 'tight');
+    const b = t.querySelector('b');
+    const small = t.querySelector('small');
+    if (small && b.getBoundingClientRect().width + small.getBoundingClientRect().width > t.clientWidth) t.classList.add('stack');
+    // A two-letter root (C#) wider than the tile on its own: as the long roots, a size smaller.
+    if (b.getBoundingClientRect().width > t.clientWidth) t.classList.add('tight');
+  }
+}
+// A rest in a chart: one bar of hollow dots, then how long it is.
+export const restRow = (bars, time, rest = {}, perBar = beatsPerBar(time)) => tap('rest-row', `<span class="bar-grid" style="--beats:${perBar}"><span class="bar end">${beatDots(Array(perBar).fill(false))}</span></span><span class="small">Rest, <span class="num">${bars}</span> bar${bars === 1 ? '' : 's'}</span>`, rest);
 // One chord in Chords on top: pressed while it stays on top.
 // On top: ticked in its corner.
 export const chooseCard = (name, inst, onTop) => `<button type="button" data-chord="${esc(name)}" aria-pressed="${onTop}">${onTop ? drawn('tick') : ''}${chordCard(name, inst)}</button>`;
