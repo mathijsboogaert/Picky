@@ -25,6 +25,8 @@ const ICONS = {
   capo: ['olive', '<rect x="3" y="9" width="18" height="6"/>', '<path d="M2.8 9.4 Q12 8.6 21.2 9.2 Q21.6 12 21.1 14.8 Q12 15.4 2.9 14.7 Q2.4 12 2.8 9.4Z"/><path d="M6.4 3.4 Q6.2 12 6.6 20.6M10.2 3.6 Q10.4 12 10.1 20.5M14 3.4 Q13.7 12 14.1 20.6M17.8 3.6 Q18 12 17.6 20.4"/>'],
   pick: ['orange', '<path d="M4 6c5-3.5 11-3.5 16 0-1 6-4 11-8 14-4-3-7-8-8-14z"/>', '<path d="M4.2 5.8 Q12 0.8 19.8 5.7 Q18.6 13.8 12.1 20.3 Q5.4 14 4.2 5.8Z"/>'],
   tick: ['green', '<circle cx="10" cy="14" r="6"/>', '<path d="M4.4 12.6 Q6.9 15.1 9.3 18.3 Q12.6 10.2 20.8 3.4"/>'],
+  loop: ['cobalt', '<circle cx="11.6" cy="12.4" r="7"/>', '<path d="M19.6 12.4 Q19.4 19.4 12 19.7 Q4.5 19.5 4.3 12.2 Q4.5 4.7 11.6 4.4 Q14.8 4.4 17.2 6.4"/><path d="M12.9 7 Q15.2 6.8 17.4 6.6 Q17.2 4.4 17.5 2.3"/>'],
+  metronome: ['mustard', '<path d="M8 4h8l4 16H4z"/>', '<path d="M8.6 3.8 Q12 3.4 15.4 3.9 Q17.6 12 19.8 20.2 Q12 20.7 4.2 20.1 Q6.4 12 8.6 3.8Z"/><path d="M11.6 17.4 Q13.8 11.8 16.8 5.6"/><circle cx="14.2" cy="10.6" r="1.7" class="dot"/>'],
   search: ['cobalt', '<circle cx="10.5" cy="10.5" r="6.5"/>', '<path d="M10.4 3.6 Q17.4 3.8 17.2 10.6 Q17 17.4 10.2 17.2 Q3.6 16.8 3.7 10.2 Q4 4 9.2 3.7"/><path d="M15.4 15.6 Q18 18 20.6 20.7"/>'],
 };
 export const drawn = (name) => { const [ink, print, line] = ICONS[name]; return `<svg class="drawn" viewBox="0 0 24 24" aria-hidden="true"><g class="print" style="fill:var(--print-${ink})" transform="translate(1.4 1.4)">${print}</g><g class="line">${line}</g></svg>`; };
@@ -51,9 +53,10 @@ export const select = (options, value, { cls = 'chip', ...rest } = {}) => `<sele
 // options: [value, text, icon?]
 export const segmented = (name, options, value, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, t, icon]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${icon ? drawn(icon) : ''}${t}</button>`).join('')}</div>`;
 export const pressOne = (pressed, all) => all.forEach((b) => b.setAttribute('aria-pressed', b === pressed));
-export function stepper(name, value, lo, hi, label, text = value) {
+// small: the compact one in the stage bar, buttons 40x44 and the number 52 wide.
+export function stepper(name, value, lo, hi, label, text = value, { small = false, id = '' } = {}) {
   const side = (d, sign, end) => `<button type="button" data-step="${name}" data-d="${d}" aria-label="${label} ${d < 0 ? 'down' : 'up'}" ${end ? 'disabled' : ''}>${sign}</button>`;
-  return `<div class="stepper">${side(-1, '\u2212', value <= lo)}<output>${text}</output>${side(1, '+', value >= hi)}</div>`;
+  return `<div class="stepper${small ? ' small' : ''}">${side(-1, '\u2212', value <= lo)}<output ${id ? `id="${id}"` : ''} aria-live="polite">${text}</output>${side(1, '+', value >= hi)}</div>`;
 }
 export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
 // A chip that opens more choices and counts how many of them are on. On while any is.
@@ -134,7 +137,7 @@ export const topBar = (title, { back = '#songs', label = 'Back to songs', after 
 const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
 export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
 // A small heading that groups the rows of a settings panel.
-export const settingGroup = (title) => `<h3 class="set-group">${esc(title)}</h3>`;
+export const settingGroup = (title, { icon = '' } = {}) => `<h3 class="set-group${icon ? ' with-icon' : ''}">${icon ? drawn(icon) : ''}${esc(title)}</h3>`;
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 // A quiet line with links in it: each [text] in the line becomes a link, with
 // the attributes of the next entry in links ({ href, target, ... } or { id } for a button).
@@ -322,9 +325,32 @@ export const chooseCard = (name, inst, onTop) => `<button type="button" data-cho
 
 // The song screen's dock: Auto-scroll and Follow me, or while playing Now and Next.
 // before: a notice or note above it, as HTML.
-export const songDock = ({ playing, asking = false, before = '' }) => (playing
-  ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now"><span>Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span class="next-name"><span id="next-label">Next</span><span id="next-tile"></span></span><span id="next-shape"></span></button></div>`
-  : `${before}${waveDock()}<div class="dock-body">${button('Auto-scroll', { id: 'auto', icon: 'auto' })}${button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking })}</div>`);
+// Playing: Now and Next above, and the button he tapped is Stop, in the same
+// spot and size; the other start button keeps its room but is not there.
+// started: 'auto' or 'follow'.
+const startRow = (started = null, asking = false) => {
+  const off = started ? { 'aria-hidden': 'true', tabindex: '-1', disabled: true } : {};
+  const stop = button('Stop', { style: 'main', id: 'stop' });
+  const auto = button('Auto-scroll', { id: 'auto', icon: 'auto', ...off });
+  const follow = button(asking ? 'Waiting for microphone' : 'Follow me', { style: 'main', id: 'follow', icon: 'follow', disabled: asking, ...off });
+  // Stop lies over the button he tapped, which keeps its room: same spot, same size.
+  return `<div class="dock-row${started ? ` playing-${started}` : ''}"><span class="spot-auto">${auto}${started === 'auto' ? stop : ''}</span><span class="spot-follow">${follow}${started === 'follow' ? stop : ''}</span></div>`;
+};
+export const songDock = ({ playing, started = null, asking = false, before = '' }) => (playing
+  ? `<button type="button" class="hint" id="hint" hidden></button>${waveDock()}<div class="dock-body play"><div class="now-next"><div class="now"><span id="now-label">Now</span><div id="now"></div></div><button type="button" class="next" id="next"><span id="next-label">Next</span><span class="next-pair"><span id="next-tile"></span><span id="next-shape"></span></span></button></div>${startRow(started)}</div>`
+  : `${before}${waveDock()}<div class="dock-body">${startRow(null, asking)}</div>`);
+// The count-in in the Now slot: the beat number on the Now tile's shape.
+export const countTile = (n) => `<i class="tile count" aria-label="Count in ${n}">${n}</i>`;
+
+// The top while playing: what part this is, and the pace when the app sets it.
+// mode: 'auto' or 'follow'. pass: the loop pass, or 0 when not looping. speed: percent.
+export const stageBar = ({ section, mode, pass = 0, speed = 100 }) => `<div class="stage">
+    <div class="stage-text">${mode === 'follow' ? '<span class="ear" id="ear"></span>' : pass ? drawn('loop') : ''}<div class="stage-words"><span class="section" id="section">${esc(section)}</span><span class="small" id="pass" aria-live="polite">${pass ? `Pass <span class="num">${pass}</span>, <span class="num">${speed}%</span>` : ''}</span></div></div>
+    ${mode === 'auto' ? stepper('speed', speed, 30, 200, 'Speed', `${speed}%`, { small: true, id: 'speed' }) : ''}
+  </div>`;
+
+// A section name in a song: a button that looks exactly like the heading did.
+export const sectionHeading = (text, i) => `<h2><button type="button" class="section-name" data-section="${i}">${esc(text)}</button></h2>`;
 
 // A shared song before it is saved: cover, title, level, words or not, and its chords.
 export const sharedCard = ({ cover, title, artist, level, words, chords }) => `<section class="shared">

@@ -3,10 +3,11 @@ import { $, $$, app, esc, onTap, clamp, say, stayAwake, reducedMotion } from '..
 import { store, save, prefs, toggleFavourite, setKnown, setInstrument } from '../store.js';
 import { findSong, view, soundsLike, isYourVersion, isShipped } from '../songs.js';
 import { takeNote, shareSong } from '../share.js';
-import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
+import { timeline, parseStrum, parsePick, mixes, beatsInBar } from '../chordpro.js';
+import { Click } from '../audio.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
-import { button, iconButton, segmented, quietLinks, fitTiles, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
+import { button, iconButton, segmented, quietLinks, fitTiles, stageBar, stepper, countTile, checkChip, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
@@ -20,11 +21,15 @@ export function songScreen(id) {
   let blocked = null; // why the microphone did not start
   // A note from the screen before: new words saved, or a version replaced (old source kept for Undo until he leaves).
   let note = takeNote(id);
+  const click = new Click();
+  // A section played again and again: { li, end, from, to, speedUp, speed }. Not saved.
+  let looping = null;
 
   app.innerHTML = `<div class="screen"><div id="top"></div><div id="strip"></div><main class="scroll paper" id="paper" tabindex="-1"></main><div class="dock" id="dock"></div></div>`;
   const paper = $('#paper');
   const tempo = () => clamp(parseFloat(v.meta.tempo) || 90, 30, 260);
-  const speed = () => p.speed ?? (tempo() > FAST ? 0.6 : 1);
+  const slowStart = () => p.speed === undefined && tempo() > FAST;
+  const speed = () => (looping ? looping.speed : p.speed ?? (slowStart() ? 0.6 : 1));
   const pattern = () => parseStrum(p.strum ?? v.meta.strum, v.meta.time);
   // A strummed song has no picking of its own: show the strum as whole chords,
   // a down stroke on every string of the chord, an up stroke on the top three.
@@ -65,7 +70,7 @@ export function songScreen(id) {
     const place = player?.place ?? 0;
     v = view(findSong(id));
     const events = timeline(v.song).map((e) => ({ ...e, name: e.rest ? e.name : v.show(e.name) }));
-    player = new Player({ events, tempo: tempo(), capo: v.capo, speed, onMove: moved, onState: drawState, onStrum: strum });
+    player = new Player({ events, tempo: tempo(), capo: v.capo, speed, perBar: beatsInBar(v.meta.time), onMove: moved, onState: drawState, onStrum: strum, onBeat: beat, onPass: passed });
     player.place = clamp(place, 0, Math.max(0, events.length - 1));
     const wordless = !v.mine && !v.song.lines.some((l) => l.type === 'line' && !l.bare) && v.meta.artist !== 'Picky';
     paper.innerHTML = `<div class="song" style="--lyric:${store.size}px">${wordless ? `<div class="words-row">${quietLinks('No words yet. [Add the words] or [find the lyrics].', [{ href: `#words/${id}` }, { href: lyricsLink(v), target: '_blank', rel: 'noopener' }])}</div>` : ''}${sheetMusic({ song: v.song, events, play: play() })}</div>`;
@@ -99,9 +104,13 @@ export function songScreen(id) {
 
   let shownMode = null;
   function drawState() {
+    if (!player.playing && player.mode !== 'asking' && (looping || $('.loop-rule', paper))) { looping = null; $('.loop-rule', paper)?.remove(); }
+    if (player.mode === 'idle') click.sleep();
     if (stale && player.mode === 'idle') { draw(); return; }
-    if (shownMode !== `${player.mode}${blocked}`) { shownMode = `${player.mode}${blocked}`; drawFrame(); }
+    if (shownMode !== `${player.mode}${blocked}${!!looping}`) { shownMode = `${player.mode}${blocked}${!!looping}`; drawFrame(); }
     app.classList.toggle('playing', player.playing);
+    document.body.classList.toggle('playing', player.playing);
+    if (looping && !$('.loop-rule', paper)) loopRule();
     fold();
     stayAwake(player.playing);
     $('#ear')?.classList.toggle('on', player.hearing && !player.lost);
@@ -116,16 +125,16 @@ export function songScreen(id) {
 
   function drawFrame() {
     const { mode, playing } = player;
-    const listening = mode === 'follow' ? '<span class="ear" id="ear"></span>' : '';
-    const pace = mode === 'auto' ? `${button('Slower', { 'data-speed': -1 })}<output id="speed">${percent()}</output>${button('Faster', { 'data-speed': 1 })}` : '';
+    clearTimeout(noting);
+    noting = 0;
     $('#top').innerHTML = playing
-      ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
+      ? stageBar({ section: sectionAt(player.place), mode, pass: looping ? player.pass : 0, speed: pct() })
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
         <div class="song-head ${$('.song-head.folded') || paper.scrollTop > 40 ? 'folded' : ''}"><div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo, { id: 'capo-tag', 'aria-label': `Capo ${v.capo}. ${soundsLike(v)}. Opens song settings` })}${isYourVersion(id) ? versionTag() : ''}${instrumentButton()}</div>
         <div class="view-row">${segmented('show', views(), shown(), 'Show')}</div></div>`;
     fitFacts();
     const asking = mode === 'asking';
-    $('#dock').innerHTML = songDock({ playing, asking, before: blocked ? notice(micHelp(blocked)) : note ? noteHtml() : '' });
+    $('#dock').innerHTML = songDock({ playing, started: mode === 'follow' ? 'follow' : 'auto', asking, before: blocked ? notice(micHelp(blocked)) : note ? noteHtml() : '' });
   }
 
   // The facts stay on one line: Your version gives way first (it is in the settings too).
@@ -167,7 +176,27 @@ export function songScreen(id) {
   const other = () => (v.inst === 'guitar' ? 'ukulele' : 'guitar');
   const instrumentButton = () => (v.meta.instrument === 'both' ? iconButton(v.inst, `Playing ${v.inst}. Switch to ${other()}`, { id: 'inst' }) : '');
 
-  const percent = () => `${Math.round(speed() * 100)}%`;
+  const pct = () => Math.round(speed() * 100);
+  const percent = () => `${pct()}%`;
+  const sectionAt = (i) => { const e = player.events[i]; return (e && v.song.lines.slice(0, e.line + 1).findLast((l) => l.type === 'section')?.text) ?? v.meta.title ?? ''; };
+  // The pace in the stage bar, and the pass of a loop under the section name.
+  function drawPace() {
+    const old = $('.stage .stepper');
+    if (old) old.outerHTML = stepper('speed', pct(), 30, 200, 'Speed', percent(), { small: true, id: 'speed' });
+    const pass = $('#pass');
+    if (pass && !noting) pass.innerHTML = looping ? `Pass <span class="num">${player.pass}</span>, <span class="num">${percent()}</span>` : '';
+  }
+  // A short note in the stage bar's second line, for 4 seconds. Nothing else moves.
+  let noting = 0;
+  function stageNote(text) {
+    const line = $('#pass');
+    if (!line) return;
+    clearTimeout(noting);
+    line.textContent = text;
+    $('.stage')?.classList.add('noting');
+    say(text);
+    noting = setTimeout(() => { noting = 0; $('.stage')?.classList.remove('noting'); drawPace(); }, 4000);
+  }
 
   // Lights the current place in the song and fills the dock.
   function mark() {
@@ -180,10 +209,21 @@ export function songScreen(id) {
     });
     if (!event) return;
     if (!playing) { if (place) at(place).forEach((x) => x.classList.add('is-start')); return; }
+    $('#section').textContent = sectionAt(place);
+    // Count-in: the beat number in the Now slot, the first chord as Next.
+    if (player.counting) {
+      $('#now-label').textContent = 'Count in';
+      $('#now').innerHTML = countTile(player.counting);
+      $('#next').disabled = true;
+      $('#next-label').textContent = 'Next';
+      $('#next-tile').innerHTML = chordTile(player.mainAt(place).name, 'big');
+      $('#next-shape').innerHTML = chordDiagram(player.mainAt(place).name, v.inst);
+      return;
+    }
+    // Only the chord now gets the ring: the dock already says what comes next.
     at(place).forEach((x) => x.classList.add('is-now'));
-    at(place + 1).forEach((x) => x.classList.add('is-next'));
-    $('#section').textContent = v.song.lines.slice(0, event.line + 1).findLast((l) => l.type === 'section')?.text ?? v.meta.title;
     const next = events[player.nextChange()];
+    $('#now-label').textContent = 'Now';
     $('#now').innerHTML = chordTile(player.mainAt(place).name, 'mid');
     $('#next').disabled = !next;
     $('#next-label').textContent = next ? 'Next' : 'Last chord';
@@ -206,6 +246,27 @@ export function songScreen(id) {
   }
   const moved = () => { mark(); if (player.playing) scroll(); };
 
+  // Every beat: the count-in always clicks; the running click only in Auto-scroll, when he asked for it.
+  function beat({ count, accent }) {
+    if (count) { click.tick(accent); mark(); return; }
+    if (player.mode === 'auto' && store.practice.click) click.tick(accent);
+  }
+  // A loop starts again: 70, 80, 90 then 100%.
+  function passed(pass) {
+    if (looping?.speedUp) looping.speed = Math.min(1, Math.round((0.7 + 0.1 * (pass - 1)) * 10) / 10);
+    drawPace();
+  }
+  // The looped part gets a rule in the left gutter, as tall as its lines.
+  function loopRule() {
+    const lines = $$('.line[data-l]', paper).filter((l) => +l.dataset.l > looping.li && +l.dataset.l < looping.end && l.offsetHeight);
+    const song = $('.song', paper);
+    if (!lines.length || !song) return;
+    const base = song.getBoundingClientRect().top;
+    const top = lines[0].getBoundingClientRect().top - base;
+    const bottom = lines.at(-1).getBoundingClientRect().bottom - base;
+    song.insertAdjacentHTML('beforeend', `<i class="loop-rule" aria-hidden="true" style="top:${top}px;height:${bottom - top}px"></i>`);
+  }
+
   function strum(slot) {
     $$('.is-hit', paper).forEach((x) => x.classList.remove('is-hit'));
     const arrows = $$(`[data-i="${player.place}"] > i`, paper);
@@ -214,13 +275,42 @@ export function songScreen(id) {
 
   // ---------- Playing ----------
 
-  function start(how) {
+  // Called from the tap that starts playing: the click's sound must start there on iPhone.
+  function start(how, loop = null) {
     blocked = null;
     p.played = Date.now();
     save();
-    if (how === 'auto') player.auto();
-    else player.follow().catch((err) => { blocked = err.code ?? 'failed'; drawState(); });
+    const { countIn } = store.practice;
+    if (countIn || (how === 'auto' && store.practice.click)) click.wake();
+    if (how === 'auto') {
+      looping = loop;
+      const slow = !loop && slowStart();
+      player.auto({ countIn, loop: loop && { from: loop.from, to: loop.to } });
+      if (slow && !p.slowSaid) { p.slowSaid = true; save(); stageNote('Starting slower. Tap + to speed up.'); }
+    } else player.follow({ countIn }).catch((err) => { blocked = err.code ?? 'failed'; drawState(); });
     scroll(true);
+  }
+
+  // ---------- A section: loop it, or play from it ----------
+
+  function sectionSheet(li) {
+    const lines = v.song.lines;
+    const next = lines.findIndex((l, k) => k > li && l.type === 'section');
+    const end = next < 0 ? lines.length : next;
+    const { events } = player;
+    const from = events.findIndex((e) => e.line > li && e.line < end);
+    const to = events.findLastIndex((e) => e.line > li && e.line < end);
+    if (from < 0) return;
+    let speedUp = true;
+    const panel = sheet.open(lines[li].text, `<div class="section-sheet">
+      ${button('Loop this part', { style: 'main', icon: 'loop', id: 'loop' })}
+      ${button('Play from here', { icon: 'auto', id: 'from-here' })}
+      <div class="chip-hint">${checkChip('Speed up each time', true, { id: 'speed-up' })}<p class="small"><span class="num">70</span>, <span class="num">80</span>, <span class="num">90</span> then <span class="num">100%</span></p></div></div>`);
+    onTap(panel, {
+      '#speed-up': (b) => { speedUp = !speedUp; setTicked(b, speedUp); },
+      '#loop': () => { sheet.close(); player.goTo(from); start('auto', { li, end, from, to, speedUp, speed: speedUp ? 0.7 : speed() }); },
+      '#from-here': () => { sheet.close(); player.goTo(from); start('auto'); },
+    });
   }
 
   onTap($('.screen'), {
@@ -230,9 +320,18 @@ export function songScreen(id) {
     '#auto': () => start('auto'),
     '#follow': () => start('follow'),
     '#stop': () => player.stop(),
+    '[data-section]': (b) => { if (player.mode === 'idle') sectionSheet(+b.dataset.section); },
+    '[data-step=speed]': (b) => {
+      const next = clamp(Math.round(speed() * 10 + +b.dataset.d) / 10, 0.3, 2);
+      if (looping) {
+        looping.speed = next;
+        if (looping.speedUp) { looping.speedUp = false; stageNote('Speed up off'); }
+      } else { p.speed = next; save(); }
+      drawPace();
+      say(`${percent()} speed`);
+    },
     '#hint': () => { if (player.paused) player.pause(false); },
     '#next': () => player.goTo(player.nextChange()),
-    '[data-speed]': (b) => { p.speed = clamp(Math.round((speed() + b.dataset.speed * 0.1) * 10) / 10, 0.3, 2); save(); $('#speed').textContent = percent(); say(`${percent()} speed`); },
     '#choose': chooseChords,
     '#inst': () => { setInstrument(other()); shownMode = null; draw(); },
     '#undo': () => {
@@ -249,7 +348,10 @@ export function songScreen(id) {
     '[data-i]': (b) => player.goTo(+b.dataset.i),
   });
   // The note goes on the next tap anywhere else.
-  const away = (e) => { if (note && !e.target.closest('.flash')) { note = null; $('.flash')?.remove(); } };
+  const away = (e) => {
+    if (e.target.closest('.flash')) return;
+    if (note) { note = null; $('.flash')?.remove(); }
+  };
   document.addEventListener('pointerdown', away, true);
   for (const type of ['touchmove', 'wheel']) paper.addEventListener(type, () => { if (player.playing) player.pause(true); }, { passive: true });
   const hide = () => { if (document.hidden && player.mode !== 'asking') player.stop(); };
@@ -272,5 +374,5 @@ export function songScreen(id) {
   }
 
   draw();
-  return () => { removeEventListener('resize', fitAll); note = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
+  return () => { document.body.classList.remove('playing'); click.close(); removeEventListener('resize', fitAll); note = null; document.removeEventListener('pointerdown', away, true); document.removeEventListener('visibilitychange', hide); player.stop(); app.replaceChildren(); };
 }

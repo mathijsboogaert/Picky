@@ -416,3 +416,42 @@ export function spectrum(buf, sampleRate, max) {
   const hz = sampleRate / p.re.length;
   return { hz, values: Float64Array.from({ length: Math.ceil(max / hz) }, (_, i) => Math.hypot(p.re[i], p.im[i])) };
 }
+
+// ---------------------------------------------------------------- click
+
+// The beat as a short tick, beat 1 of a bar higher. wake() must be called from
+// a tap (iPhone only starts sound there); sleep() when playing stops.
+export class Click {
+  #ctx = null;
+
+  wake() {
+    const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Ctx) return;
+    if (!this.#ctx || this.#ctx.state === 'closed') this.#ctx = new Ctx();
+    this.#ctx.resume()?.catch(() => {});
+  }
+
+  tick(accent = false) {
+    const ctx = this.#ctx;
+    if (!ctx || ctx.state === 'closed') return;
+    const t = ctx.currentTime + 0.005;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = accent ? 1760 : 1175;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.2, t + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.05);
+  }
+
+  sleep() { if (this.#ctx?.state === 'running') this.#ctx.suspend()?.catch(() => {}); }
+
+  close() {
+    const ctx = this.#ctx;
+    this.#ctx = null;
+    if (ctx && ctx.state !== 'closed') ctx.close()?.catch(() => {});
+  }
+}

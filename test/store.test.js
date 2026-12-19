@@ -106,3 +106,9 @@ test('a backup that does not fit changes nothing, shapes included', async () => 
   assert.deepEqual(store.shapes.guitar, {});
   assert.equal(M.shapeId(M.chordShape('F')), '1,3,3,2,1,1');
 });
+
+test('practice: count-in on and click off unless saved otherwise', async () => {
+  assert.deepEqual((await open()).store.practice, { countIn: true, click: false });
+  assert.deepEqual((await open({ practice: { countIn: false, click: 'yes', other: 1 } })).store.practice, { countIn: false, click: false });
+  assert.deepEqual((await open({ practice: { click: true } })).store.practice, { countIn: true, click: true });
+});

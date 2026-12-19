@@ -41,11 +41,19 @@
 .view-row .seg { min-height: 40px; height: 40px; width: 100%; }
 .song-head .facts, .song-head .view-row { transition: height var(--t-move), margin var(--t-move); }
 .song-head.folded .facts, .song-head.folded .view-row { height: 0; margin: 0; }
-.bar .section { flex: 1; min-width: 0; padding-left: 10px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar output { min-width: 44px; text-align: center; font: var(--t-row); }
-.ear { width: 16px; height: 16px; margin-left: 10px; border-radius: 50%; border: 3px solid var(--tuned); flex: none; }
-.ear + .section { padding-left: 4px !important; }
+/* Song: the stage bar while playing. The only thing on top. */
+.stage { flex: none; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 var(--gutter); background: var(--page); border-bottom: 1px solid var(--line); }
+.stage-text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.stage-text > svg.drawn { width: 20px; height: 20px; flex: none; }
+.stage-words { min-width: 0; display: grid; }
+.stage .section { font: var(--t-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage .small { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A note takes the whole left side for its 4 seconds, on up to three lines. */
+.stage.noting .section { display: none; }
+.stage.noting .small { white-space: normal; overflow: visible; }
+.ear { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--tuned); flex: none; }
 .ear.on { background: var(--tuned); }
+.playing #strip, .playing .words-row { display: none; }
 .strip { position: relative; display: flex; flex: none; align-items: stretch; }
 /* The cards slide under Choose; the last one stops at its edge. */
 .reel { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 0 60px 12px var(--gutter); scroll-padding-right: 52px; scroll-snap-type: x proximity; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -62,7 +70,12 @@
 
 /* Song: the music. Plain paper, nothing behind it */
 .paper { background: var(--sheet); border-top: 2px solid var(--ink); }
-.song { padding: 14px var(--gutter) 70px; }
+.song { position: relative; padding: 14px var(--gutter) 70px; }
+/* A looped part: one ink rule in the left gutter. */
+.loop-rule { position: absolute; left: 6px; width: 3px; border-radius: 2px; background: var(--ink); }
+/* Section names are buttons that look exactly like the headings they were. */
+.section-name { position: relative; font: inherit; color: inherit; text-align: left; }
+.section-name::after { content: ""; position: absolute; left: 0; right: 0; top: calc((1lh - 44px) / 2); bottom: calc((1lh - 44px) / 2); }
 .song h2 { font: 700 .875rem/1.3 var(--font-text); color: var(--muted); margin: 18px 0 6px; }
 .song .note { font: var(--t-small); color: var(--muted); margin: 10px 0; }
 .song .tab { font: 13px/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow-x: auto; margin: 0; }
@@ -114,21 +127,37 @@
 .dock { position: relative; flex: none; margin-top: 0; z-index: 2; color: var(--inlay); pointer-events: none; }
 .dock > * { pointer-events: auto; }
 .wave-dock { width: 100%; height: 34px; pointer-events: none; margin-bottom: -1px; }
-.dock-body { display: flex; gap: 12px; background: var(--board); padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom)); }
+.dock-body { display: flex; flex-direction: column; gap: 12px; background: var(--board); padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
+/* The start buttons. Playing, the one he tapped is Stop in the same spot; the other keeps its room. */
+.dock-row { display: flex; gap: 12px; }
+.dock-row > span { position: relative; display: flex; min-width: min-content; }
+.spot-auto { flex: 1; }
+.spot-follow { flex: 1.4; }
+.dock-row[class*=playing] .btn:not(#stop) { visibility: hidden; }
+.dock-row #stop { position: absolute; inset: 0; }
 .dock .btn { flex: 1; min-height: 48px; padding: 0 10px; font-size: 1rem; border-color: var(--inlay); white-space: nowrap; }
 @media (max-width: 359px) { .dock .btn { padding-inline: 8px; } }
 /* The print colour only on light ground: on the main button, not on the outlined one. */
 .dock .btn:not(.main) .print { display: none; }
 .dock .btn.main .print { display: inline; }
-.dock .btn.main { flex: 1.4; background: var(--inlay); color: #17130F; }
+.dock .btn.main { background: var(--inlay); color: #17130F; border-color: var(--inlay); }
 .dock .notice { color: var(--ink); }
 .dock .flash .btn { flex: none; min-height: 44px; padding: 0 14px; font-size: .9375rem; border-color: var(--edge); }
 .dock .flash .btn .print { display: inline; }
-.play { padding: 4px var(--gutter) calc(14px + env(safe-area-inset-bottom)); min-height: 0; }
+.play { gap: 8px; padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); }
+/* Now and Next: one group, left aligned. */
+.now-next { display: flex; gap: 16px; align-items: flex-start; }
 .play .now { width: 72px; flex: none; }
-.play .now > span, #next-label { display: block; font: 700 .875rem/1 var(--font-text); margin-bottom: 5px; }
-.play .next { flex: 1; min-width: 0; display: flex; align-items: flex-start; justify-content: space-between; text-align: left; }
-.play .diagram { --hole: var(--board); width: 68px; margin-top: -2px; }
+.play .now > span, #next-label { display: block; height: 20px; font: var(--t-small); font-weight: 700; line-height: 20px; margin-bottom: 4px; }
+/* Now is one fixed slot: the count-in number and the chord share it, so nothing jumps. */
+#now { width: 72px; height: 64px; display: grid; place-items: center; }
+.play .next { min-width: 168px; min-height: 0; display: grid; align-content: start; text-align: left; }
+.next-pair { display: flex; gap: 8px; align-items: flex-start; height: 80px; }
+.play .diagram { --hole: var(--board); width: auto; height: 80px; }
+/* The count-in tile: paper on board, as the dock's own buttons. */
+.tile.count { width: 72px; height: 64px; background: var(--inlay); color: var(--board); font: var(--t-now); }
+.playing .paper { border-top: 0; }
+.dock > .hint { position: absolute; left: 0; bottom: calc(100% + 8px); }
 .hint { display: flex; align-items: center; justify-content: center; width: calc(100% - 24px); min-height: 48px; margin: 0 12px; background: var(--raised); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--r-chip); font-weight: 700; }
 
 /* Song: panels */
@@ -267,4 +296,8 @@
 .rest-row .bar-grid { flex: none; width: 50%; grid-template-columns: 1fr; grid-template-rows: 24px; }
 .rest-row .bar { grid-row: 1; }
 .rest-row .small { line-height: 1; transform: translateY(1px); }
-}
+
+/* Song: a section's sheet */
+.section-sheet { display: grid; gap: 12px; padding-top: 8px; }
+.section-sheet .btn { min-height: 48px; }
+.chip-hint { display: grid; gap: 4px; justify-items: start; padding-top: 4px; }

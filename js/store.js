@@ -5,6 +5,7 @@ const DEFAULTS = {
   size: 19, // text size
   lib: { sort: 'recent' },
   tuner: { low: false },
+  practice: { countIn: true, click: false }, // count-in before playing, click on every beat in Auto-scroll
 };
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -54,6 +55,7 @@ export function read() {
     size: saved.size >= 14 && saved.size <= 34 ? saved.size : DEFAULTS.size,
     lib: { ...DEFAULTS.lib, ...(isObject(saved.lib) ? saved.lib : {}) },
     tuner: { ...DEFAULTS.tuner, ...(isObject(saved.tuner) ? saved.tuner : {}) },
+    practice: Object.fromEntries(Object.entries(DEFAULTS.practice).map(([k, on]) => [k, typeof saved.practice?.[k] === 'boolean' ? saved.practice[k] : on])),
   };
 }
 

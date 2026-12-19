@@ -1,5 +1,7 @@
 // Plays through a song: by ear (follow) or by the clock (auto). No interface.
-// It reports through callbacks: onMove(place), onState() and onStrum(slot).
+// It reports through callbacks: onMove(place), onState(), onStrum(slot),
+// onBeat({ count, beat, accent }) and onPass(pass) when a loop starts again.
+// Both can start with a count-in: one bar of beats before the first chord.
 import * as M from './music.js';
 import { Mic, rms, chroma } from './audio.js';
 import { Follower } from './follow.js';
@@ -13,12 +15,18 @@ export class Player {
   lost = false;
   paused = false; // he scrolls by hand
   hearing = false;
+  counting = 0; // the count-in beat on show, 1 to 4, or 0
+  loop = null; // { from, to }: Auto-scroll plays these events again and again
+  pass = 1;
   #mic = new Mic();
   #run = 0;
 
-  constructor({ events, tempo, capo, speed, onMove, onState, onStrum }) {
-    Object.assign(this, { events, beat: 60 / tempo, capo, speed, onMove, onState, onStrum });
+  constructor({ events, tempo, capo, speed, perBar = 4, onMove, onState, onStrum, onBeat = () => {}, onPass = () => {} }) {
+    Object.assign(this, { events, beat: 60 / tempo, capo, speed, perBar, onMove, onState, onStrum, onBeat, onPass });
     this.groups = this.#group();
+    // Where each event starts, in beats from the top: the click knows beat 1 of a bar.
+    let at = 0;
+    this.starts = events.map((e) => { const here = at; at += e.beats ?? perBar; return here; });
   }
 
   get playing() { return this.mode === 'follow' || this.mode === 'auto'; }
@@ -49,6 +57,7 @@ export class Player {
     if (!on) this.onMove();
   }
 
+  // Everything stops: the clock, the count-in, the microphone. The place stays.
   stop() {
     this.#run++;
     clearInterval(this.timer);
@@ -57,43 +66,85 @@ export class Player {
     this.#mic.stop();
     this.follower = null;
     this.lost = this.paused = this.hearing = false;
+    this.counting = 0;
+    this.loop = null;
+    this.pass = 1;
     if (this.place >= this.events.length - 1) this.place = 0;
     this.mode = 'idle';
     this.onState();
   }
 
-  auto() {
+  // One bar of beats, then done(). Each beat is reported, beat 1 accented.
+  #countIn(secondsPerBeat, run, done) {
+    const start = performance.now();
+    const step = (t) => {
+      if (run !== this.#run) return;
+      const k = Math.floor((t - start) / 1000 / secondsPerBeat());
+      if (k >= this.perBar) { this.counting = 0; done(); return; }
+      if (k + 1 !== this.counting) {
+        this.counting = k + 1;
+        this.onBeat({ count: this.counting, accent: k === 0 });
+        this.onState();
+      }
+      this.frame = requestAnimationFrame(step);
+    };
+    step(start);
+  }
+
+  // countIn: one bar first. loop: { from, to }, played again until he stops.
+  auto({ countIn = false, loop = null } = {}) {
     if (!this.events.length || this.mode !== 'idle') return;
     this.mode = 'auto';
+    this.loop = loop;
+    this.pass = 1;
+    if (loop) this.place = loop.from;
     this.clock = 0;
+    const run = ++this.#run;
     this.onState();
     this.onMove();
-    const run = ++this.#run;
-    let last = performance.now();
-    let slot = '';
-    const tick = (t) => {
-      if (run !== this.#run) return;
-      const dt = Math.min(0.2, Math.max(0, (t - last) / 1000));
-      last = t;
-      if (!this.paused) {
-        this.clock += (dt * this.speed()) / this.beat;
-        const { beats } = this.events[this.place];
-        if (this.clock >= beats) {
-          if (this.place >= this.events.length - 1) { this.stop(); return; }
-          this.clock -= beats;
-          this.place++;
-          this.onMove();
+    const go = () => {
+      let last = performance.now();
+      let slot = '';
+      let beat = -1;
+      this.onState();
+      const tick = (t) => {
+        if (run !== this.#run) return;
+        const dt = Math.min(0.2, Math.max(0, (t - last) / 1000));
+        last = t;
+        if (!this.paused) {
+          this.clock += (dt * this.speed()) / this.beat;
+          const { beats } = this.events[this.place];
+          if (this.clock >= beats) {
+            if (this.loop && this.place >= this.loop.to) {
+              this.clock -= beats;
+              this.place = this.loop.from;
+              this.pass++;
+              beat = -1;
+              this.onPass(this.pass);
+              this.onMove();
+            } else if (this.place >= this.events.length - 1) { this.stop(); return; }
+            else {
+              this.clock -= beats;
+              this.place++;
+              this.onMove();
+            }
+          }
+          const k = Math.floor(this.clock * 2);
+          if (slot !== `${this.place}.${k}`) { slot = `${this.place}.${k}`; this.onStrum(k); }
+          const b = Math.floor(this.starts[this.place] + this.clock + 1e-9);
+          if (b !== beat) { beat = b; this.onBeat({ beat: b, accent: b % this.perBar === 0 }); }
         }
-        const k = Math.floor(this.clock * 2);
-        if (slot !== `${this.place}.${k}`) { slot = `${this.place}.${k}`; this.onStrum(k); }
-      }
-      this.frame = requestAnimationFrame(tick);
+        this.frame = requestAnimationFrame(tick);
+      };
+      tick(last);
     };
-    this.frame = requestAnimationFrame(tick);
+    if (countIn) this.#countIn(() => this.beat / this.speed(), run, go);
+    else go();
   }
 
   // Call straight from a tap. Throws an error with a .code when the mic fails.
-  async follow() {
+  // countIn: one bar at the song's tempo once the microphone is on, then it listens.
+  async follow({ countIn = false } = {}) {
     if (!this.events.length || this.mode !== 'idle') return;
     const run = ++this.#run;
     const opening = this.#mic.start(); // before any await, for iPhone
@@ -106,6 +157,13 @@ export class Player {
     }
     if (run !== this.#run) return;
     this.#mic.onended = () => this.stop();
+    if (countIn) {
+      this.mode = 'follow';
+      this.onState();
+      this.onMove();
+      await new Promise((done) => this.#countIn(() => this.beat, run, done));
+      if (run !== this.#run) return;
+    }
     const average = (this.groups.reduce((a, g) => a + g.beats, 0) / this.groups.length) * this.beat;
     this.follower = new Follower({ chords: this.groups, secondsPerChord: Math.min(8, Math.max(0.6, average)) });
     this.tempos = [this.beat];

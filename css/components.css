@@ -49,6 +49,8 @@ select option { background: var(--raised); color: var(--ink); }
 .stepper button:disabled { opacity: .4; }
 /* Numbers in the display face: its zero is plain, the text face's is slashed. */
 .stepper output { width: 48px; text-align: center; font: var(--t-row); }
+.stepper.small button { width: 40px; height: 44px; }
+.stepper.small output { width: 52px; }
 .num { font-family: var(--font-display); font-weight: 400; }
 .field[inputmode=numeric] { font-family: var(--font-display); font-weight: 400; }
 .field { width: 100%; min-height: 44px; border: 1.5px solid var(--edge); border-radius: var(--r-chip); background-color: var(--raised); padding: 0 14px; font-size: 1rem; }
@@ -80,6 +82,10 @@ dialog::backdrop { background: var(--backdrop); }
 .panel h2 { font: 400 1.375rem/1.1 var(--font-display); letter-spacing: -.015em; }
 .set-group { margin: 14px 0 4px; font: var(--t-small); font-weight: 700; color: var(--muted); }
 .set-group + .set { border-top: 0; }
+.set-group.with-icon { display: flex; align-items: center; gap: 8px; }
+.set-group svg.drawn { width: 20px; height: 20px; }
+.row-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.set .small + .small { margin-top: 8px; }
 .set > .btn, .set .row-buttons .btn { white-space: nowrap; flex: none; }
 .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; font: var(--t-ui); border-top: 2px solid var(--line); padding: 8px 0; }
 .set > div:first-child { min-width: 0; }
@@ -168,7 +174,7 @@ dialog::backdrop { background: var(--backdrop); }
 .btn.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn svg.drawn, .seg svg.drawn { width: 20px; height: 20px; flex: none; }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.btn.main .print, .seg [aria-pressed=true] .print { display: none; }
+.seg [aria-pressed=true] .print { display: none; }
 /* The level picker is the level neck as a slider: 5 frets of 32, each 44 tall to the finger.
    The edge keeps the board neck visible on the dark page. */
 .level-pick { display: flex; align-items: center; gap: 12px; min-height: 44px; }

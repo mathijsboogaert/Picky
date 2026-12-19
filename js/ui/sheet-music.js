@@ -1,7 +1,7 @@
 // Draws a song: words with chords above them, or strumming or picking in bars.
 import { esc } from './dom.js';
 import { strumsFor, beatsInBar } from '../chordpro.js';
-import { chordTile, strumArrow, countLabel, pickDots, pickLabel, tabDrawing, barGrid, restRow } from './components.js';
+import { chordTile, strumArrow, countLabel, pickDots, pickLabel, tabDrawing, barGrid, restRow, sectionHeading } from './components.js';
 
 const directions = (slots) => slots.filter((s) => s !== '-').map((s) => (s === 'D' ? 'down' : 'up')).join(' ');
 
@@ -94,7 +94,7 @@ export function sheetMusic({ song, events, play }) {
   let across = null;
   return song.lines.map((line, li) => {
     switch (line.type) {
-      case 'section': counted = false; return `<h2>${esc(line.text)}</h2>`;
+      case 'section': counted = false; return sectionHeading(line.text, li);
       case 'style': style = { ...style, [line.key]: line.value }; counted = false; return '';
       // A swing hint only matters where strums are drawn.
       case 'note': return /^swing/i.test(line.text) && playNow()?.kind !== 'strum' ? '' : `<p class="note">${esc(line.text)}</p>`;
