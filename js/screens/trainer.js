@@ -6,7 +6,8 @@ import { Click } from '../audio.js';
 import { button, sheet, stepper, notice, micHelp, drawn, trainerCard } from '../ui/components.js';
 
 // pair: { a, b, key } from hardestPair; tempo and perBar time the count-in.
-export function changeTrainer({ pair, inst, capo, tempo, perBar }) {
+// done: runs when the sheet goes, so the screen under it can show a new best.
+export function changeTrainer({ pair, inst, capo = 0, tempo = 90, perBar = 4, done = () => {} }) {
   const { a, b, key } = pair;
   const click = new Click();
   let result = null; // the count he saves, at the end
@@ -20,7 +21,7 @@ export function changeTrainer({ pair, inst, capo, tempo, perBar }) {
     <div id="trainer-msg"></div>
     <div id="trainer-end"></div>
     ${button('Start', { style: 'main', icon: 'trainer', id: 'train' })}
-  </div>`, { closed: () => { trainer.stop(); click.close(); } });
+  </div>`, { closed: () => { trainer.stop(); click.close(); done(); } });
 
   function show() {
     const { phase, left, changes, counting, blocked } = trainer;

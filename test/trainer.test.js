@@ -22,11 +22,11 @@ test('the change counter does not count one chord held', () => {
 
 test('hardest pair: the hardest change heard more than once, ties by how often', () => {
   const ev = (names) => names.map((name) => ({ name }));
-  assert.deepEqual(hardestPair(ev(['G', 'C', 'G', 'C', 'F', 'G', 'C'])), { a: 'G', b: 'C', key: 'G>C', count: 4 });
+  assert.deepEqual({ ...hardestPair(ev(['G', 'C', 'G', 'C', 'F', 'G', 'C'])), cost: 0 }, { a: 'G', b: 'C', key: 'G>C', count: 4, cost: 0 });
   assert.equal(hardestPair(ev(['C', 'F', 'C', 'F', 'G', 'C'])).key, 'C>F');
   assert.equal(hardestPair(ev(['G', 'G'])), null);
   // Both directions are one pair; a rest is not a chord.
-  assert.deepEqual(hardestPair([...ev(['D', 'Bm']), { name: 'Rest', rest: true }, ...ev(['Bm', 'D', 'G'])]), { a: 'D', b: 'Bm', key: 'D>Bm', count: 2 });
+  assert.deepEqual({ ...hardestPair([...ev(['D', 'Bm']), { name: 'Rest', rest: true }, ...ev(['Bm', 'D', 'G'])]), cost: 0 }, { a: 'D', b: 'Bm', key: 'D>Bm', count: 2, cost: 0 });
 });
 
 test('the trainer: microphone blocked, it still runs the minute for him to count', async () => {

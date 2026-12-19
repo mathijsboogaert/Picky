@@ -194,3 +194,17 @@ test('mic: stop while the permission question is open releases the mic', async (
   await assert.rejects(job, { code: 'failed' });
   assert.equal(stopped.length, 1);
 });
+
+test('the metronome click does not move Follow me along a song', async () => {
+  const { CLICK_HZ } = await import('../js/audio.js');
+  const { moves } = await import('./harness.js');
+  const sr = 44100;
+  const audio = new Float32Array(sr * 12);
+  // A click every 0.39 s (154 bpm), beat 1 of each bar higher, 25 ms long.
+  for (let k = 0; k * 0.39 < 11.5; k++) {
+    const f = k % 4 ? CLICK_HZ.beat : CLICK_HZ.accent;
+    const at = Math.round(k * 0.39 * sr);
+    for (let i = 0; i < sr * 0.025; i++) audio[at + i] += 0.3 * Math.sign(Math.sin((2 * Math.PI * f * i) / sr)) * Math.exp(-i / (sr * 0.008));
+  }
+  assert.equal(moves(audio, sr, ['G', 'D', 'Em', 'C']), 0);
+});

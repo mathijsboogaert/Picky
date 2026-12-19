@@ -4,13 +4,11 @@ import { store, save, prefs, toggleFavourite, setKnown, setInstrument } from '..
 import { findSong, view, soundsLike, isYourVersion, isShipped } from '../songs.js';
 import { takeNote, shareSong } from '../share.js';
 import { timeline, parseStrum, parsePick, mixes, beatsInBar } from '../chordpro.js';
-import { Click } from '../audio.js';
+import { Click, CLICK_QUIET } from '../audio.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
 import { button, iconButton, segmented, quietLinks, fitTiles, stageBar, stepper, countTile, checkChip, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
-import { changeTrainer } from './trainer.js';
-import { hardestPair } from '../music.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
 
@@ -130,7 +128,7 @@ export function songScreen(id) {
     clearTimeout(noting);
     noting = 0;
     $('#top').innerHTML = playing
-      ? stageBar({ section: sectionAt(player.place), mode, pass: looping ? player.pass : 0, speed: pct() })
+      ? stageBar({ section: sectionAt(player.place), mode, pass: looping ? player.pass : 0, speed: pct(), click: store.practice.click })
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
         <div class="song-head ${$('.song-head.folded') || paper.scrollTop > 40 ? 'folded' : ''}"><div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo, { id: 'capo-tag', 'aria-label': `Capo ${v.capo}. ${soundsLike(v)}. Opens song settings` })}${isYourVersion(id) ? versionTag() : ''}${instrumentButton()}</div>
         <div class="view-row">${segmented('show', views(), shown(), 'Show')}</div></div>`;
@@ -190,11 +188,12 @@ export function songScreen(id) {
   }
   // A short note in the stage bar's second line, for 4 seconds. Nothing else moves.
   let noting = 0;
-  function stageNote(text) {
+  // short: the same note for a narrow phone, where the stage bar has less room.
+  function stageNote(text, short = text) {
     const line = $('#pass');
     if (!line) return;
     clearTimeout(noting);
-    line.textContent = text;
+    line.innerHTML = `<span class="note-long">${esc(text)}</span><span class="note-short">${esc(short)}</span>`;
     $('.stage')?.classList.add('noting');
     say(text);
     noting = setTimeout(() => { noting = 0; $('.stage')?.classList.remove('noting'); drawPace(); }, 4000);
@@ -248,10 +247,13 @@ export function songScreen(id) {
   }
   const moved = () => { mark(); if (player.playing) scroll(); };
 
-  // Every beat: the count-in always clicks; the running click only in Auto-scroll, when he asked for it.
+  // Every beat: the count-in always clicks; after it the click runs when he switched it on,
+  // in every mode. In Follow me the ear skips the moment of each click.
   function beat({ count, accent }) {
     if (count) { click.tick(accent); mark(); return; }
-    if (player.mode === 'auto' && store.practice.click) click.tick(accent);
+    if (!store.practice.click) return;
+    click.tick(accent);
+    if (player.mode === 'follow') player.hush(CLICK_QUIET);
   }
   // A loop starts again: 70, 80, 90 then 100%.
   function passed(pass) {
@@ -283,12 +285,12 @@ export function songScreen(id) {
     p.played = Date.now();
     save();
     const { countIn } = store.practice;
-    if (countIn || (how === 'auto' && store.practice.click)) click.wake();
+    if (countIn || store.practice.click) click.wake();
     if (how === 'auto') {
       looping = loop;
       const slow = !loop && slowStart();
       player.auto({ countIn, loop: loop && { from: loop.from, to: loop.to } });
-      if (slow && !p.slowSaid) { p.slowSaid = true; save(); stageNote('Starting slower. Tap + to speed up.'); }
+      if (slow && !p.slowSaid) { p.slowSaid = true; save(); stageNote('Starting slower. Tap + to speed up.', 'Slower start. Tap +.'); }
     } else player.follow({ countIn }).catch((err) => { blocked = err.code ?? 'failed'; drawState(); });
     scroll(true);
   }
@@ -317,15 +319,19 @@ export function songScreen(id) {
 
   onTap($('.screen'), {
     '[data-fav]': (b) => b.setAttribute('aria-pressed', toggleFavourite(id)),
-    '#settings, #capo-tag': () => {
-      const pair = hardestPair(player.events, v.inst);
-      const trainer = pair && { pair, open: () => changeTrainer({ pair, inst: v.inst, capo: v.capo, tempo: tempo(), perBar: beatsInBar(v.meta.time) }) };
-      songSettings({ id, view: () => v, pattern, picking, shown, views, trainer, redraw: () => { shownMode = null; draw(); } });
-    },
+    '#settings, #capo-tag': () => songSettings({ id, view: () => v, pattern, picking, shown, views, redraw: () => { shownMode = null; draw(); } }),
     '[data-show]': (b) => { p.show = b.dataset.show; delete p.strums; save(); shownMode = null; draw(); },
     '#auto': () => start('auto'),
     '#follow': () => start('follow'),
     '#stop': () => player.stop(),
+    // The click on or off while playing. Switching it on wakes the sound in this tap (iPhone).
+    '#click-toggle': (b) => {
+      store.practice.click = !store.practice.click;
+      save();
+      if (store.practice.click) click.wake();
+      b.setAttribute('aria-pressed', String(store.practice.click));
+      say(store.practice.click ? 'Click on' : 'Click off');
+    },
     '[data-section]': (b) => { if (player.mode === 'idle') sectionSheet(+b.dataset.section); },
     '[data-step=speed]': (b) => {
       const next = clamp(Math.round(speed() * 10 + +b.dataset.d) / 10, 0.3, 2);

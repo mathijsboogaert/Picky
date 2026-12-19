@@ -343,7 +343,7 @@ export function difficulty(names, { instrument = 'guitar', changesPerBar = 1, te
 // The change worth practising: of the neighbouring pairs of different chords,
 // the one with the highest shape cost (hard shapes, and how many fingers move).
 // Pairs heard at least twice come first, ties go to the most frequent.
-// Returns { a, b, key: 'a>b', count } or null.
+// Returns { a, b, key: 'a>b', count, cost } or null.
 export function hardestPair(events, instrument = 'guitar') {
   const names = events.filter((e) => !e.rest && parseChord(e.name)).map((e) => e.name);
   const pairs = new Map();
@@ -362,7 +362,7 @@ export function hardestPair(events, instrument = 'guitar') {
   const list = [...pairs].map(([key, count]) => { const [a, b] = key.split('>'); return { a, b, key, count, cost: cost(a, b) }; });
   const often = list.filter((p) => p.count >= 2);
   const pick = (often.length ? often : list).sort((p, q) => q.cost - p.cost || q.count - p.count)[0];
-  return pick ? { a: pick.a, b: pick.b, key: pick.key, count: pick.count } : null;
+  return pick ? { a: pick.a, b: pick.b, key: pick.key, count: pick.count, cost: pick.cost } : null;
 }
 
 // Same sounding key, friendlier shapes: capo 0 to 5 with the fewest barres.

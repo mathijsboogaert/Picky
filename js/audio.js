@@ -421,6 +421,11 @@ export function spectrum(buf, sampleRate, max) {
 
 // The beat as a short tick, beat 1 of a bar higher. wake() must be called from
 // a tap (iPhone only starts sound there); sleep() when playing stops.
+// Its pitch and all its overtones sit above HIGH, so Follow me's chord hearing
+// does not take it for a note; frames just after a click are skipped as well.
+export const CLICK_HZ = { accent: 2637, beat: 2093 }; // E7 and C7, both over HIGH
+export const CLICK_QUIET = 0.08; // seconds of listening skipped after a click
+
 export class Click {
   #ctx = null;
 
@@ -438,13 +443,13 @@ export class Click {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'square';
-    osc.frequency.value = accent ? 1760 : 1175;
+    osc.frequency.value = accent ? CLICK_HZ.accent : CLICK_HZ.beat;
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.2, t + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + 0.05);
+    osc.stop(t + 0.03);
   }
 
   sleep() { if (this.#ctx?.state === 'running') this.#ctx.suspend()?.catch(() => {}); }

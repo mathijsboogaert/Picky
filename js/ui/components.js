@@ -146,8 +146,6 @@ const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
 export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
 // A small heading that groups the rows of a settings panel.
 export const settingGroup = (title, { icon = '' } = {}) => `<h3 class="set-group${icon ? ' with-icon' : ''}">${icon ? drawn(icon) : ''}${esc(title)}</h3>`;
-// A row that opens more: title, hint and the next chevron, all one button.
-export const settingButton = (title, hint, rest = {}) => tap('set set-open', `<span><span class="set-title">${esc(title)}</span>${hint ? `<span class="small">${hint}</span>` : ''}</span>${drawn('next')}`, rest);
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 // A quiet line with links in it: each [text] in the line becomes a link, with
 // the attributes of the next entry in links ({ href, target, ... } or { id } for a button).
@@ -266,6 +264,8 @@ export function tabDrawing(lines) {
 }
 
 export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;
+// A pair of chords to practise: the two tiles, where it comes from, the best so far.
+export const pairRow = ({ a, b, song, best }, i) => tap('pair-row', `<span class="pair-tiles">${chordTile(a, 'mid')}${chordTile(b, 'mid')}</span><span class="pair-text"><span>${esc(song)}</span>${best === undefined ? '' : `<span class="small">Best <span class="num">${best}</span></span>`}</span>${drawn('next')}`, { 'data-pair': i, 'aria-label': `Practise ${a} and ${b}, from ${song}${best === undefined ? '' : `, best ${best}`}` });
 // One of the trainer's two chords: the big tile over its shape.
 export const trainerCard = (name, inst) => `<div class="trainer-card">${chordTile(name, 'big')}${chordDiagram(name, inst)}</div>`;
 
@@ -361,8 +361,9 @@ export const countTile = (n) => `<i class="tile count" aria-label="Count in ${n}
 
 // The top while playing: what part this is, and the pace when the app sets it.
 // mode: 'auto' or 'follow'. pass: the loop pass, or 0 when not looping. speed: percent.
-export const stageBar = ({ section, mode, pass = 0, speed = 100 }) => `<div class="stage">
+export const stageBar = ({ section, mode, pass = 0, speed = 100, click = false }) => `<div class="stage">
     <div class="stage-text">${mode === 'follow' ? '<span class="ear" id="ear"></span>' : pass ? drawn('loop') : ''}<div class="stage-words"><span class="section" id="section">${esc(section)}</span><span class="small" id="pass" aria-live="polite">${pass ? `Pass <span class="num">${pass}</span>, <span class="num">${speed}%</span>` : ''}</span></div></div>
+    ${iconButton('metronome', 'Click the beat', { id: 'click-toggle', 'aria-pressed': String(!!click) })}
     ${mode === 'auto' ? stepper('speed', speed, 30, 200, 'Speed', `${speed}%`, { small: true, id: 'speed' }) : ''}
   </div>`;
 

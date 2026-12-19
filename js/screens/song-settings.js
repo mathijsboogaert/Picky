@@ -5,7 +5,7 @@ import { isShipped, soundsLike, findSong } from '../songs.js';
 import { shareSong } from '../share.js';
 import { coverOf, coverHidden, coverStatus, hideCover, retryCover, ownCover, dropOwnCover, forgetCover } from '../covers.js';
 import { transposeChord, easiestCapo } from '../music.js';
-import { button, select, stepper, settingRow, settingGroup, settingButton, sheet, plainArrow, countLabel, pickLabel, checkChip, setTicked } from '../ui/components.js';
+import { button, select, stepper, settingRow, settingGroup, quietLinks, sheet, plainArrow, countLabel, pickLabel, checkChip, setTicked } from '../ui/components.js';
 
 const PATTERNS = {
   '4/4': [['D - D - D - D -', 'All down'], ['D - D U D - D U', 'Down, down up'], ['D - D U - U D U', 'Campfire'], ['D U D U D U D U', 'Down up, non stop']],
@@ -28,8 +28,7 @@ const NEXT_SLOT = { D: 'U', U: '-', '-': 'D' };
 const SLOT_NAME = { D: 'down', U: 'up', '-': 'rest' };
 
 // view() gives the song as it is now, redraw() applies a change.
-// trainer: { pair, open } for the change trainer row, or null when the song has no pair.
-export function songSettings({ id, view, pattern, picking, shown, views, redraw, trainer = null }) {
+export function songSettings({ id, view, pattern, picking, shown, views, redraw }) {
   const p = prefs(id);
 
   // The pattern of the chosen view, as tappable slots and a list of presets.
@@ -63,8 +62,8 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw,
     const { countIn, click } = store.practice;
     const panel = sheet.open('Song settings', [
       settingGroup('Practice', { icon: 'metronome' }),
-      settingRow(`<div class="row-chips">${checkChip('Count in', countIn, { 'data-practice': 'countIn' })}${checkChip('Click the beat', click, { 'data-practice': 'click' })}</div>`, 'The click is for Auto-scroll. Follow me needs a quiet room.</p><p class="small">Tap a section name to loop it.', '', 'tall practice'),
-      trainer ? settingButton('Change trainer', `${trainer.pair.a} and ${trainer.pair.b}${store.best[v.inst][trainer.pair.key] === undefined ? '' : `. Best: <span class="num">${store.best[v.inst][trainer.pair.key]}</span>`}`, { id: 'open-trainer' }) : '',
+      settingRow(`<div class="row-chips">${checkChip('Count in', countIn, { 'data-practice': 'countIn' })}${checkChip('Click the beat', click, { 'data-practice': 'click' })}</div>`, 'Switch the click on or off while playing, too.</p><p class="small">Tap a section name to loop it.', '', 'tall practice'),
+      `<div class="set-quiet">${quietLinks('[Practise changes in Chords]', [{ href: '#chords' }])}</div>`,
       settingGroup('Playing'),
       v.inst === 'guitar' || v.baseCapo ? settingRow('Capo', v.capo ? soundsLike(v) : 'No capo', stepper('capo', v.capo, 0, 9, 'Capo')) : '',
       settingRow('Key', changed ? '<button type="button" class="link" id="original">Back to original</button>' : 'Original key', stepper('steps', v.steps, -11, 11, 'Key', v.steps > 0 ? `+${v.steps}` : v.steps)),
@@ -88,7 +87,6 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw,
     };
     const apply = (change, focus) => { change(); save(); redraw(); open(); if (focus) $(focus)?.focus(); };
     onTap(panel, {
-      '#open-trainer': () => trainer.open(),
       '[data-practice]': (b) => { const k = b.dataset.practice; store.practice[k] = !store.practice[k]; save(); setTicked(b, store.practice[k]); },
       '[data-slot]': (b) => apply(() => {
         const i = b.dataset.slot;

@@ -178,7 +178,7 @@
 .choose em { font: var(--t-small); font-weight: 600; }
 /* Choose: a card on top carries the tick in its corner. */
 .choose button { position: relative; }
-.choose button > svg.drawn { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; }
+.choose button > svg.drawn { position: absolute; top: 8px; right: 8px; z-index: 1; width: 20px; height: 20px; }
 .choose [aria-pressed=false] { border: 2px dashed var(--edge); color: var(--muted); }
 .choose [aria-pressed=false] > :not(em) { opacity: .5; }
 
@@ -311,3 +311,31 @@
 .trainer .notice { margin: 0; border: 1.5px solid var(--edge); }
 /* Once time is up the clock goes: the sentence and the stepper carry the score. */
 .trainer:has(#trainer-end:not(:empty)) .trainer-clock { display: none; }
+
+/* The click on or off in the stage bar: off is an edge, on is filled (one "on" rule). */
+.stage #click-toggle { border: 1.5px solid var(--edge); color: var(--ink); }
+.stage #click-toggle svg { width: 20px; height: 20px; }
+.stage #click-toggle[aria-pressed=true] { background: var(--control); border-color: var(--control); color: var(--on-control); }
+
+/* Chords: practise changes. Two tiles, the song, the best; one quiet way to pick any two. */
+.practise { display: grid; gap: 8px; }
+.practise h2.with-icon { display: flex; align-items: center; gap: 8px; }
+.practise h2 svg.drawn { width: 20px; height: 20px; }
+.pair-rows { display: grid; }
+.pair-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-top: 2px solid var(--line); text-align: left; color: var(--ink); }
+.pair-row:last-child { border-bottom: 2px solid var(--line); }
+.pair-tiles { display: flex; gap: 4px; flex: none; }
+.pair-text { flex: 1; min-width: 0; display: grid; font: var(--t-ui); }
+.pair-text > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pair-row > svg.drawn { width: 20px; height: 20px; flex: none; }
+.set-quiet { padding: 4px 0 8px; }
+/* Pick two: every chord plain until chosen; chosen gets the tick. */
+.pick-two { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.pick-two button { min-height: 60px; align-content: center; }
+.pick-two [aria-pressed=false] { border: 1.5px solid var(--edge); color: var(--ink); }
+.pick-two [aria-pressed=false] > :not(em) { opacity: 1; }
+#two-start { position: sticky; bottom: 12px; width: 100%; min-height: 64px; margin-top: 8px; }
+.pick-two button > svg.drawn { top: -8px; right: -8px; border-radius: 50%; background: var(--raised); box-shadow: 0 0 0 2px var(--raised); }
+
+.stage .note-short { display: none; }
+@media (max-width: 359px) { .stage .note-long { display: none; } .stage .note-short { display: inline; } }

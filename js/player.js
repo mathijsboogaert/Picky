@@ -18,6 +18,7 @@ export class Player {
   counting = 0; // the count-in beat on show, 1 to 4, or 0
   loop = null; // { from, to }: Auto-scroll plays these events again and again
   pass = 1;
+  hushUntil = 0; // seconds: Follow me does not listen until then (a click just sounded)
   #mic = new Mic();
   #run = 0;
 
@@ -171,6 +172,16 @@ export class Player {
     this.#rejoin();
     this.onState();
     this.onMove();
+    // The beat at the song's tempo, for the click; he sets the pace, the click keeps time.
+    const from = performance.now();
+    let beat = -1;
+    const tick = (t) => {
+      if (run !== this.#run) return;
+      const b = Math.floor((t - from) / 1000 / this.beat);
+      if (b !== beat) { beat = b; this.onBeat({ beat: b, accent: b % this.perBar === 0 }); }
+      this.frame = requestAnimationFrame(tick);
+    };
+    tick(from);
     let last = performance.now() / 1000;
     this.timer = setInterval(() => {
       const now = performance.now() / 1000;
@@ -179,7 +190,11 @@ export class Player {
     }, FRAME);
   }
 
+  // The click just sounded: skip what the microphone hears for a moment.
+  hush(seconds) { this.hushUntil = performance.now() / 1000 + seconds; }
+
   #listen(time, dt) {
+    if (time < this.hushUntil) return;
     const buf = this.#mic.read(8192);
     const r = this.follower.push({ chroma: chroma(buf, this.#mic.sampleRate), level: rms(buf), time });
     const was = `${this.hearing}${this.lost}`;
