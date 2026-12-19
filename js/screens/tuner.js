@@ -1,10 +1,9 @@
-// The tuner. One strum tells which instrument it is, then one string at a time:
+// The tuner, for the instrument chosen in the app. One string at a time:
 // a single big string that bends out of line until it is in tune.
 import { $, $$, app, onTap, stayAwake } from '../ui/dom.js';
-import { store, save } from '../store.js';
+import { store, save, setInstrument as chooseInstrument } from '../store.js';
 import { Mic, rms, detectPitch } from '../audio.js';
-import { InstrumentEar } from '../instrument-ear.js';
-import { button, segmented, pressOne, topBar, micHelp, tabBar, GUITAR_UKULELE, tunerField } from '../ui/components.js';
+import { button, segmented, pressOne, topBar, micHelp, tabBar, instrumentSwitch, tunerField } from '../ui/components.js';
 
 // MIDI note, name and drawn thickness, in the order you tune them.
 const STRINGS = {
@@ -22,10 +21,9 @@ const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 export function tunerScreen() {
   const T = store.tuner;
   const mic = new Mic();
-  let phase = 'idle'; // idle, strum or string
+  let phase = 'idle'; // idle or string
   let timer = 0;
   let left = false; // the screen is gone
-  let ear = null;
   let strings = [];
   let done = new Set();
   let locked = null;
@@ -36,7 +34,7 @@ export function tunerScreen() {
   let quiet = 0;
 
   app.innerHTML = `${topBar('Tuner', { back: null })}<main class="tuner">
-    <div class="pick-strings">${segmented('inst', GUITAR_UKULELE, null, 'Instrument')}<div id="low" hidden>${segmented('low', [['no', 'High G'], ['yes', 'Low G']], null, 'G string')}</div></div>
+    <div class="pick-strings">${instrumentSwitch(store.inst)}<div id="low" ${store.inst === 'ukulele' ? '' : 'hidden'}>${segmented('low', [['no', 'High G'], ['yes', 'Low G']], T.low ? 'yes' : 'no', 'G string')}</div></div>
     <div class="reading"><b id="note"></b><div><p id="word" role="status"></p><p class="small" id="tip"></p></div></div>
     ${tunerField()}
     <div class="pegs" id="pegs"></div>
@@ -52,7 +50,6 @@ export function tunerScreen() {
   // One string. Out of tune it bends towards the side it is off, with the note
   // in a dot at the bend. In tune the field goes green.
   function drawString() {
-    if (phase === 'strum') return [-75, -45, -15, 15, 45, 75].map((x) => `<path d="M${195 + x} 0V300" stroke-width="5"/>`).join('');
     const width = strings[current]?.width ?? 9;
     const name = strings[current]?.name ?? '';
     if (phase !== 'string') return '<path d="M195 -400V700" stroke-width="9"/>';
@@ -89,7 +86,7 @@ export function tunerScreen() {
   function askString() {
     const { name } = strings[current];
     if (done.size === strings.length) return ['All done. Go play.', 'Pluck any string to check it.'];
-    const place = `the ${PLACE[T.inst][current]} string`;
+    const place = `the ${PLACE[store.inst][current]} string`;
     return [`Play ${name}, ${place}`, locked === null ? 'Any other string works too.' : 'Only listening to this one. Tap it again to let go.'];
   }
   function advice() {
@@ -102,7 +99,7 @@ export function tunerScreen() {
   // ---------- Which instrument ----------
 
   function setInstrument(inst, low) {
-    T.inst = inst;
+    chooseInstrument(inst);
     T.low = inst === 'ukulele' && low;
     save();
     strings = STRINGS[inst].map(([midi, name, width], i) => ({ midi: T.low && i === 0 ? midi - 12 : midi, name, width }));
@@ -115,16 +112,6 @@ export function tunerScreen() {
     $('#pegs').innerHTML = strings.map((s, i) => `<button type="button" data-string="${i}" aria-label="${s.name}, ${PLACE[inst][i]} string">${s.name}</button>`).join('');
     choose(0);
     draw(askString());
-  }
-
-  function listenForStrum(buf, dt) {
-    const answer = ear.push(buf, mic.sampleRate, dt);
-    if (!answer) return;
-    if (answer.single) draw(['That was one string', 'Strum all of them once.']);
-    else {
-      setInstrument(answer.instrument, answer.lowG);
-      draw([answer.instrument === 'guitar' ? 'That is a guitar' : `That is a ukulele${answer.lowG ? ', low G' : ''}`, askString()[0]]);
-    }
   }
 
   // ---------- One string ----------
@@ -171,14 +158,12 @@ export function tunerScreen() {
     if (left) return;
     phase = 'idle';
     choose(0);
-    $$('[data-inst]').forEach((b) => b.setAttribute('aria-pressed', false));
-    $('#low').hidden = true;
     $('#pegs').innerHTML = '';
     $('#listen').textContent = problem ? 'Try again' : 'Start tuner';
-    draw(problem ? micHelp(problem) : ['One strum and I know', 'Guitar or ukulele? Take the capo off and start.']);
+    draw(problem ? micHelp(problem) : ['Tune up', 'Take the capo off, then play one string at a time.']);
   }
 
-  async function start(inst) {
+  async function start() {
     const opening = mic.start(); // before any await, for iPhone
     const b = $('#listen');
     b.textContent = 'Waiting for microphone';
@@ -191,25 +176,31 @@ export function tunerScreen() {
     mic.onended = () => stop();
     stayAwake(true);
     b.textContent = 'Stop tuner';
-    if (inst) setInstrument(inst, T.low);
-    else {
-      phase = 'strum';
-      ear = new InstrumentEar();
-      draw(['Strum all strings once', 'Leave them open, no fingers on the neck.']);
-    }
+    setInstrument(store.inst, T.low);
     let last = performance.now();
     timer = setInterval(() => {
       const t = performance.now();
       const buf = mic.read(8192);
-      (phase === 'strum' ? listenForStrum : listenToString)(buf, (t - last) / 1000);
+      listenToString(buf, (t - last) / 1000);
       last = t;
     }, FRAME);
   }
 
   onTap($('.tuner'), {
     '#listen': () => (phase === 'idle' ? start() : stop()),
-    '[data-inst]': (b) => (phase === 'idle' ? start(b.dataset.inst) : setInstrument(b.dataset.inst, false)),
-    '[data-low]': (b) => setInstrument('ukulele', b.dataset.low === 'yes'),
+    '[data-inst]': (b) => {
+      const inst = b.dataset.inst;
+      if (phase !== 'idle') { setInstrument(inst, T.low); return; }
+      chooseInstrument(inst);
+      pressOne(b, $$('[data-inst]'));
+      $('#low').hidden = inst !== 'ukulele';
+    },
+    '[data-low]': (b) => {
+      if (phase !== 'idle') { setInstrument('ukulele', b.dataset.low === 'yes'); return; }
+      T.low = b.dataset.low === 'yes';
+      save();
+      pressOne(b, $$('[data-low]'));
+    },
     '[data-string]': (b) => {
       const i = +b.dataset.string;
       locked = locked === i ? null : i;

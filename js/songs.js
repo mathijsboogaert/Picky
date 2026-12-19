@@ -53,19 +53,18 @@ export function load(entry) {
 const views = new Map();
 export function view(entry) {
   const p = prefs(entry.id);
-  // A song for both plays on what the library shows; with both ticked, guitar.
-  const plays = Array.isArray(store.lib.plays) ? store.lib.plays : [];
-  const stamp = `${JSON.stringify(p)}|${plays.join()}|${M.shapesStamp()}`;
+  // A song for both plays on the instrument he chose for the app.
+  const stamp = `${JSON.stringify(p)}|${store.inst}|${M.shapesStamp()}`;
   const hit = views.get(entry.id);
   if (hit && hit.source === entry.source && hit.stamp === stamp && hit.entry.mine === entry.mine) return { ...hit.v };
-  const v = work(load(entry), p, plays);
+  const v = work(load(entry), p, store.inst);
   views.set(entry.id, { source: entry.source, stamp, entry, v });
   return { ...v };
 }
 
-function work(s, p, plays) {
+function work(s, p, chosen) {
   const own = s.meta.instrument;
-  const inst = own === 'ukulele' ? 'ukulele' : own === 'both' && plays.length === 1 ? plays[0] : 'guitar';
+  const inst = own === 'ukulele' ? 'ukulele' : own === 'both' && chosen === 'ukulele' ? 'ukulele' : 'guitar';
   const baseCapo = Math.min(9, Math.max(0, parseInt(s.meta.capo, 10) || 0));
   const capo = p.capo?.[inst] ?? baseCapo;
   const steps = p.steps?.[inst] ?? 0;

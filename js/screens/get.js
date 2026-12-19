@@ -5,7 +5,7 @@ import { store, save, prefs } from '../store.js';
 import { isShipped, view, olderCopies } from '../songs.js';
 import { readLink, withoutCover, noteFor } from '../share.js';
 import { coverOf } from '../covers.js';
-import { button, checkChip, emptyState, sharedCard, topBar } from '../ui/components.js';
+import { button, checkChip, setTicked, emptyState, sharedCard, topBar } from '../ui/components.js';
 
 const BROKEN = {
   broken: ['This link does not work', 'Part of it may be missing. Ask for the song again, or paste the text they sent under Add song.', button('Go to songs', { style: 'main', href: '#songs' })],
@@ -57,7 +57,7 @@ export function getScreen(data) {
 
     main.innerHTML = `${sharedCard({ cover, title: v.meta.title, artist: v.meta.artist, level: v.level.level, words, chords: v.unique })}
     ${rule ? `<p class="get-rule">${rule}</p>` : ''}
-    ${older.length ? checkChip('songs', older.length > 1 ? 'Also remove my older pasted copies' : 'Also remove my older pasted copy', true, { id: 'older' }) : ''}
+    ${older.length ? checkChip(older.length > 1 ? 'Also remove my older pasted copies' : 'Also remove my older pasted copy', true, { id: 'older' }) : ''}
     ${safari ? `<div class="get-safari"><p class="small">Using Picky from your home screen? It keeps its own songs. Copy this link, open Picky, tap Add song, then Paste.</p>${button('Copy link', { style: copyFirst ? 'main' : 'plain', id: 'copy' })}<p class="small" id="copied" role="status"></p></div>` : ''}
     <div class="get-actions">${mainButton}${second}</div>
     <p class="err" id="err" role="alert"></p>`;
@@ -66,7 +66,7 @@ export function getScreen(data) {
     else if (safari) main.append($('.get-safari', main));
 
     onTap(main, {
-      '#older': (b) => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'),
+      '#older': (b) => setTicked(b, b.getAttribute('aria-pressed') !== 'true'),
       '#leave': () => location.replace('#songs'),
       '#keep': () => location.replace(`#song/${id}`),
       '#copy': async () => {
@@ -79,6 +79,7 @@ export function getScreen(data) {
         const wasFav = [...drop].some((x) => store.prefs[x]?.fav);
         store.mine = [...store.mine.filter((s) => s.id !== id && !drop.has(s.id)), kind === 'same' ? mine : { id, source }];
         if (wasFav) prefs(id).fav = true;
+        prefs(id).played = Date.now(); // a song from a link is on top of Recently played
         if (!save()) { store.mine = before; $('#err').textContent = 'Phone full. Song not saved.'; return; }
         navigator.storage?.persist?.().catch(() => {});
         if (kind === 'differs') noteFor(id, 'replaced', mine.source);

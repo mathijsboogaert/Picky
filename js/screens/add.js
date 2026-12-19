@@ -1,17 +1,17 @@
 // Add a song by pasting a chord sheet, or edit one.
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
-import { store, save, backup, restore } from '../store.js';
+import { store, save, backup, restore, setInstrument } from '../store.js';
 import { findSong, load, matchShipped } from '../songs.js';
 import { importSheet, parseSong, chordNames, toChordPro, copyTiming, stripHead, fitWords, keepChartChords, carryStyles } from '../chordpro.js';
 import { isShared, unwrap, findLink, noteFor } from '../share.js';
-import { button, field, select, segmented, pressOne, topBar, GUITAR_UKULELE } from '../ui/components.js';
+import { button, field, select, segmented, pressOne, topBar, instrumentSwitch } from '../ui/components.js';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function addScreen(id) {
   const old = id ? load(findSong(id)) : null;
   const m = old?.meta ?? {};
-  let inst = m.instrument ?? (Array.isArray(store.lib.plays) && store.lib.plays.length === 1 ? store.lib.plays[0] : 'guitar');
+  let inst = m.instrument ?? store.inst;
   let capoChosen = !!old;
   let whose = 'picky';
   let fitted = null;
@@ -27,7 +27,7 @@ export function addScreen(id) {
     ${old ? `<div id="whose" hidden><p class="small">Whose chords?</p>${segmented('whose', [['picky', 'Keep Picky\'s chords'], ['sheet', 'Use the pasted ones']], 'picky', 'Whose chords')}</div>` : ''}
     ${field('Title', 'title', m.title)}${field('Artist', 'artist', m.artist)}
     ${old ? '' : '<p class="small" id="same" role="status"></p>'}
-    ${segmented('inst', [...GUITAR_UKULELE, ['both', 'Both']], inst, 'Instrument')}
+    ${instrumentSwitch(inst, { both: true })}
     <div class="pair">${field('Beats per minute', 'tempo', m.tempo, { inputmode: 'numeric', placeholder: 90 })}<label>Capo${select(Array.from({ length: 10 }, (_, i) => [i, i || 'None']), +m.capo || 0, { id: 'capo', cls: 'field' })}</label></div>
     <p class="err" id="err" role="alert"></p>
     <button class="btn main">Save song</button>
@@ -87,7 +87,7 @@ export function addScreen(id) {
   $('#capo').addEventListener('change', () => { capoChosen = true; });
   onTap(form, {
     '[data-whose]': (b) => { whose = b.dataset.whose; pressOne(b, $$('[data-whose]', form)); },
-    '[data-inst]': (b) => { inst = b.dataset.inst; pressOne(b, $$('[data-inst]', form)); },
+    '[data-inst]': (b) => { inst = b.dataset.inst; setInstrument(inst); pressOne(b, $$('[data-inst]', form)); },
     '#paste': async () => {
       try {
         const pasted = await navigator.clipboard.readText();

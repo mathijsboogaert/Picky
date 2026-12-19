@@ -35,12 +35,25 @@ test('unreadable or odd saved data starts fresh', async () => {
   assert.deepEqual(store.known.guitar, ['G']);
 });
 
-test('the old library instrument becomes the ticked instruments', async () => {
-  assert.deepEqual((await open({ lib: { inst: 'ukulele', sort: 'title' } })).store.lib, { sort: 'title', plays: ['ukulele'] });
-  assert.deepEqual((await open({ lib: { inst: 'guitar' } })).store.lib, { sort: 'recent', plays: ['guitar'] });
-  assert.deepEqual((await open({ lib: { inst: 'all' } })).store.lib, { sort: 'recent' });
-  // Ticks saved by a newer Picky win.
-  assert.deepEqual((await open({ lib: { inst: 'guitar', plays: ['ukulele', 'banjo'] } })).store.lib, { sort: 'recent', plays: ['ukulele'] });
+test('the old library and tuner instruments become one instrument', async () => {
+  const inst = async (saved) => { const { store } = await open(saved); return [store.inst, store.lib, store.tuner]; };
+  assert.deepEqual(await inst({ lib: { inst: 'ukulele', sort: 'title' } }), ['ukulele', { sort: 'title' }, { low: false }]);
+  assert.deepEqual(await inst({ lib: { plays: ['ukulele', 'banjo'] } }), ['ukulele', { sort: 'recent' }, { low: false }]);
+  // Both ticked says nothing: the tuner decides, else guitar.
+  assert.deepEqual(await inst({ lib: { plays: ['guitar', 'ukulele'] }, tuner: { inst: 'ukulele', low: true } }), ['ukulele', { sort: 'recent' }, { low: true }]);
+  assert.deepEqual(await inst({ lib: { inst: 'all' }, tuner: { inst: 'banjo' } }), ['guitar', { sort: 'recent' }, { low: false }]);
+  assert.deepEqual(await inst({}), ['guitar', { sort: 'recent' }, { low: false }]);
+  // Saved by this Picky: kept as it is.
+  assert.deepEqual(await inst({ inst: 'ukulele', lib: { plays: ['guitar'] }, tuner: { inst: 'guitar' } }), ['ukulele', { sort: 'recent' }, { low: false }]);
+});
+
+test('choosing the instrument saves it', async () => {
+  const { store, setInstrument } = await open();
+  setInstrument('ukulele');
+  assert.equal(store.inst, 'ukulele');
+  assert.equal(JSON.parse(disk.data.picky).inst, 'ukulele');
+  setInstrument('banjo');
+  assert.equal(store.inst, 'ukulele');
 });
 
 test('old song settings move to capo and key per instrument', async () => {

@@ -24,6 +24,7 @@ const ICONS = {
   auto: ['cobalt', '<rect x="5" y="3" width="13" height="18" rx="2"/>', '<path d="M5.4 3.4 Q11.6 2.8 17.6 3.3 Q18.2 12 17.7 20.6 Q11.6 21.2 5.3 20.6 Q4.8 12 5.4 3.4Z"/><path d="M8.4 7.4 Q11.2 7.2 14.4 7.5M8.4 10.6 Q10.4 10.4 12.6 10.6"/><path d="M11.6 13 Q11.5 15.6 11.7 18.6M9.2 16.2 Q10.6 17.6 11.7 18.8 Q12.9 17.5 14.2 16.2"/>'],
   capo: ['olive', '<rect x="3" y="9" width="18" height="6"/>', '<path d="M2.8 9.4 Q12 8.6 21.2 9.2 Q21.6 12 21.1 14.8 Q12 15.4 2.9 14.7 Q2.4 12 2.8 9.4Z"/><path d="M6.4 3.4 Q6.2 12 6.6 20.6M10.2 3.6 Q10.4 12 10.1 20.5M14 3.4 Q13.7 12 14.1 20.6M17.8 3.6 Q18 12 17.6 20.4"/>'],
   pick: ['orange', '<path d="M4 6c5-3.5 11-3.5 16 0-1 6-4 11-8 14-4-3-7-8-8-14z"/>', '<path d="M4.2 5.8 Q12 0.8 19.8 5.7 Q18.6 13.8 12.1 20.3 Q5.4 14 4.2 5.8Z"/>'],
+  tick: ['green', '<circle cx="10" cy="14" r="6"/>', '<path d="M4.4 12.6 Q6.9 15.1 9.3 18.3 Q12.6 10.2 20.8 3.4"/>'],
   search: ['cobalt', '<circle cx="10.5" cy="10.5" r="6.5"/>', '<path d="M10.4 3.6 Q17.4 3.8 17.2 10.6 Q17 17.4 10.2 17.2 Q3.6 16.8 3.7 10.2 Q4 4 9.2 3.7"/><path d="M15.4 15.6 Q18 18 20.6 20.7"/>'],
 };
 export const drawn = (name) => { const [ink, print, line] = ICONS[name]; return `<svg class="drawn" viewBox="0 0 24 24" aria-hidden="true"><g class="print" style="fill:var(--print-${ink})" transform="translate(1.4 1.4)">${print}</g><g class="line">${line}</g></svg>`; };
@@ -34,23 +35,38 @@ const tap = (cls, inner, rest) => (rest.href ? `<a class="${cls}" ${attrs(rest)}
 // style: main, plain, quiet or danger. icon: a drawn icon before the text.
 export const button = (text, { style = 'plain', icon = '', ...rest } = {}) => tap(`btn ${style}${icon ? ' with-icon' : ''}`, `${icon ? drawn(icon) : ''}${esc(text)}`, rest);
 export const iconButton = (name, label, { solid = false, ...rest } = {}) => tap(`icon ${solid ? 'solid' : ''}`, drawn(name), { 'aria-label': label, ...rest });
-export const toggle = (text, on, rest = {}) => tap('chip', esc(text), { 'aria-pressed': String(!!on), ...rest });
-export const favouriteButton = (id, on, title) => iconButton('heart', `Favourite: ${title}`, { 'data-fav': id, 'aria-pressed': String(on) });
+// A chip that is on or off by itself. On: filled, bold and ticked. The bold
+// text is measured while off too, so the chip keeps its width.
+const chipInner = (text, on) => `${on ? drawn('tick') : ''}<span data-t="${esc(text)}">${esc(text)}</span>`;
+export const toggle = (text, on, rest = {}) => tap('chip check', chipInner(text, on), { 'aria-pressed': String(!!on), ...rest });
+export const checkChip = toggle;
+// Turns a chip, or a card on top in Choose, on or off where it stands.
+export function setTicked(chip, on) {
+  chip.setAttribute('aria-pressed', String(!!on));
+  const tick = chip.querySelector(':scope > svg.drawn');
+  if (on && !tick) chip.insertAdjacentHTML('afterbegin', drawn('tick'));
+  if (!on) tick?.remove();
+}export const favouriteButton = (id, on, title) => iconButton('heart', `Favourite: ${title}`, { 'data-fav': id, 'aria-pressed': String(on) });
 export const select = (options, value, { cls = 'chip', ...rest } = {}) => `<select class="${cls}" ${attrs(rest)}>${options.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 // options: [value, text, icon?]
 export const segmented = (name, options, value, label) => `<div class="seg" role="group" aria-label="${esc(label)}">${options.map(([v, t, icon]) => `<button type="button" data-${name}="${v}" aria-pressed="${v === value}">${icon ? drawn(icon) : ''}${t}</button>`).join('')}</div>`;
 export const pressOne = (pressed, all) => all.forEach((b) => b.setAttribute('aria-pressed', b === pressed));
 export function stepper(name, value, lo, hi, label, text = value) {
   const side = (d, sign, end) => `<button type="button" data-step="${name}" data-d="${d}" aria-label="${label} ${d < 0 ? 'down' : 'up'}" ${end ? 'disabled' : ''}>${sign}</button>`;
-  return `<div class="stepper">${side(-1, '-', value <= lo)}<output>${text}</output>${side(1, '+', value >= hi)}</div>`;
+  return `<div class="stepper">${side(-1, '\u2212', value <= lo)}<output>${text}</output>${side(1, '+', value >= hi)}</div>`;
 }
 export const field = (label, id, value = '', rest = {}) => `<label>${label}<input class="field" id="${id}" value="${esc(value)}" ${attrs(rest)}></label>`;
-// A chip with a drawn icon that is on or off by itself, like a checkbox.
-export const checkChip = (name, text, on, rest = {}) => tap('chip check', `${drawn(name)}${esc(text)}`, { 'aria-pressed': String(!!on), ...rest });
-// A chip that opens more choices and counts how many of them are on.
-export const countChip = (text, count, rest = {}) => `<button type="button" class="chip ${count ? 'on' : ''}" ${attrs(rest)}>${esc(text)}${count ? ` ${count}` : ''}</button>`;
+// A chip that opens more choices and counts how many of them are on. On while any is.
+export const countChip = (text, count, rest = {}) => tap(`chip check counter${count ? ' on' : ''}`, chipInner(count ? `${text} ${count}` : text, !!count), rest);
 // Guitar and ukulele always show their drawn icon, wherever they can be chosen.
 export const GUITAR_UKULELE = [['guitar', 'Guitar', 'guitar'], ['ukulele', 'Ukulele', 'ukulele']];
+// The one instrument switch: library, Chords, Tuner and Add. both: Add and Edit
+// also offer a song for both, its two icons overlapped.
+export function instrumentSwitch(value, { both = false } = {}) {
+  const options = both ? [...GUITAR_UKULELE, ['both', 'Both']] : GUITAR_UKULELE;
+  const pair = `<span class="pair-icons">${drawn('guitar')}${drawn('ukulele')}</span>`;
+  return `<div class="seg inst-switch${both ? ' with-both' : ''}" role="group" aria-label="Instrument">${options.map(([v, t, icon]) => `<button type="button" data-inst="${v}" aria-pressed="${v === value}">${icon ? drawn(icon) : pair}${t}</button>`).join('')}</div>`;
+}
 
 // ---------- Labels ----------
 
@@ -59,9 +75,53 @@ export const LEVELS = ['', 'Very easy', 'Easy', 'Medium', 'Hard', 'Very hard'];
 // Difficulty is always the same small neck: five frets, the inlay dots filled up to the level.
 const neck = (n, cell = (i, on) => `<i class="${on ? 'on' : ''}"></i>`) => `<span class="neck">${[1, 2, 3, 4, 5].map((i) => cell(i, i <= n)).join('')}</span>`;
 export const levelTag = (n) => `<span class="level">${neck(n).replace('class="neck"', 'class="neck" aria-hidden="true"')}${LEVELS[n]}</span>`;
-// The same neck, each fret a button: songs up to that level. 0 is any level.
-export const levelPicker = (max) => `<div class="level level-pick" role="group" aria-label="Level, up to">${neck(max, (i, on) => `<button type="button" class="${on ? 'on' : ''}" data-level="${i}" aria-pressed="${on}" aria-label="Up to ${LEVELS[i]}"></button>`)}<span aria-live="polite">${max ? `Up to ${LEVELS[max].toLowerCase()}` : 'Any level'}</span></div>`;
-export const capoTag = (n) => (n ? `<span class="capo">${drawn('capo')}Capo ${n}</span>` : '');
+// The same neck as a slider: tap a fret or slide along it, songs up to that level.
+// 0 is any level; tapping the chosen fret again goes back to it.
+const upTo = (n) => (n ? `Up to ${LEVELS[n].toLowerCase()}` : 'Any level');
+export const levelPicker = (max) => `<div class="level level-pick"><div class="neck-slider" role="slider" tabindex="0" aria-label="Level" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${max}" aria-valuetext="${upTo(max)}">${neck(max).replace('class="neck"', 'class="neck" aria-hidden="true"')}</div><span class="level-word" aria-hidden="true">${upTo(max)}</span></div>`;
+function showLevel(pick, n) {
+  const slider = pick.querySelector('[role=slider]');
+  slider.setAttribute('aria-valuenow', n);
+  slider.setAttribute('aria-valuetext', upTo(n));
+  pick.querySelectorAll('.neck > i').forEach((fret, i) => fret.classList.toggle('on', i < n));
+  pick.querySelector('.level-word').textContent = upTo(n);
+}
+// Makes a levelPicker work. changed(n) runs once per new level.
+export function levelSlider(pick, changed) {
+  const slider = pick.querySelector('[role=slider]');
+  const neckEl = pick.querySelector('.neck');
+  let value = +slider.getAttribute('aria-valuenow');
+  const set = (n) => { n = Math.max(0, Math.min(5, n)); showLevel(pick, n); if (n !== value) { value = n; changed(n); } };
+  const fretAt = (x) => { const r = neckEl.getBoundingClientRect(); return Math.max(1, Math.min(5, Math.floor(((x - r.left) / r.width) * 5) + 1)); };
+  let start = null; // { fret, value, moved }
+  slider.addEventListener('pointerdown', (e) => {
+    slider.setPointerCapture?.(e.pointerId);
+    start = { fret: fretAt(e.clientX), value, moved: false };
+  });
+  slider.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const fret = fretAt(e.clientX);
+    if (fret !== start.fret) start.moved = true;
+    if (start.moved) set(fret);
+  });
+  const end = (e) => {
+    if (!start) return;
+    const fret = fretAt(e.clientX);
+    set(!start.moved && fret === start.value ? 0 : fret);
+    start = null;
+  };
+  slider.addEventListener('pointerup', end);
+  slider.addEventListener('pointercancel', () => { start = null; });
+  slider.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (step) set(value + step);
+    else if (e.key === 'Home') set(0);
+    else if (e.key === 'End') set(5);
+    else return;
+    e.preventDefault();
+  });
+}
+export const capoTag = (n) => (n ? `<span class="capo">${drawn('capo')}Capo <span class="num">${n}</span></span>` : '');
 // A shipped song he changed on this phone. Quiet text: the song screen's colour belongs to the chords.
 export const versionTag = () => '<span class="version-tag">Your version</span>';
 
@@ -91,10 +151,12 @@ export const micHelp = (code) => MIC_HELP[code] ?? MIC_HELP.failed;
 // The panel that slides over a screen.
 const dialog = $('#sheet');
 export const sheet = {
-  open(title, html) {
-    const top = dialog.open ? dialog.scrollTop : 0;
-    dialog.innerHTML = `<div class="panel"><header><h2 id="sheet-title">${esc(title)}</h2>${button('Done', { style: 'quiet', 'data-close': true })}</header>${html}</div>`;
-    if (!dialog.open) dialog.showModal();
+  // heading: HTML for the title, when it is more than words.
+  open(title, html, { heading = esc(title) } = {}) {
+    const was = dialog.open;
+    const top = was ? dialog.scrollTop : 0;
+    dialog.innerHTML = `<div class="panel"><header><h2 id="sheet-title" tabindex="-1">${heading}</h2>${button('Done', { style: 'quiet', 'data-close': true })}</header>${html}</div>`;
+    if (!was) { dialog.showModal(); $('#sheet-title', dialog).focus(); }
     dialog.scrollTop = top;
     return $('.panel', dialog);
   },
@@ -185,7 +247,8 @@ export const chordStrip = (names, inst, known) => {
   return `<div class="reel">${names.map((n) => `<button type="button" data-shape="${esc(n)}" class="${known(n) ? 'known' : ''}" aria-label="${esc(n)} shape">${chordCard(n, inst)}</button>`).join('')}</div><button type="button" id="choose">Choose${hidden ? `<small>${hidden} learned</small>` : ''}</button>`;
 };
 // One chord in Chords on top: pressed while it stays on top.
-export const chooseCard = (name, inst, onTop) => `<button type="button" data-chord="${esc(name)}" aria-pressed="${onTop}">${chordCard(name, inst)}<em></em></button>`;
+// On top: ticked in its corner.
+export const chooseCard = (name, inst, onTop) => `<button type="button" data-chord="${esc(name)}" aria-pressed="${onTop}">${onTop ? drawn('tick') : ''}${chordCard(name, inst)}</button>`;
 
 // The song screen's dock: Auto-scroll and Follow me, or while playing Now and Next.
 // before: a notice or note above it, as HTML.
@@ -197,7 +260,7 @@ export const songDock = ({ playing, asking = false, before = '' }) => (playing
 export const sharedCard = ({ cover, title, artist, level, words, chords }) => `<section class="shared">
       <div class="shared-head">${cover ? coverArt(cover) : ''}<div><h2>${esc(title ?? 'Song')}</h2>${artist ? `<p class="small">${esc(artist)}</p>` : ''}</div></div>
       <div class="shared-meta">${levelTag(level)}<span class="small">${words ? 'With words' : 'Chords only'}</span></div>
-      <div class="shared-chords">${chords.map((n) => chordTile(n)).join('')}</div>
+      <div class="shared-chords">${chords.slice(0, 6).map((n) => chordTile(n)).join('')}${chords.length > 6 ? `<span class="small"><span class="num">+${chords.length - 6}</span> more</span>` : ''}</div>
     </section>`;
 
 // The tuner's field for one string: the drawing while idle, the needle drawn into the svg.

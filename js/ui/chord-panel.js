@@ -3,7 +3,7 @@
 import { onTap } from './dom.js';
 import { store, setKnown, setShape } from '../store.js';
 import * as M from '../music.js';
-import { button, iconButton, sheet, chordDiagram } from './components.js';
+import { button, iconButton, sheet, chordDiagram, chordTile } from './components.js';
 
 export function chordPanel(name, inst, changed = () => {}) {
   const ways = M.chordShapes(name, inst);
@@ -13,9 +13,9 @@ export function chordPanel(name, inst, changed = () => {}) {
     const easier = name === 'F' && inst === 'guitar' && at === 0 ? '<p class="small">Too hard for now? Swipe to a shape without the full barre.</p>' : '';
     const panel = sheet.open(name, `<div class="big-shape">
       <div class="ways">${iconButton('back', 'Previous way to play it', { id: 'prev', disabled: ways.length < 2 })}${chordDiagram(name, inst, ways[at])}${iconButton('next', 'Next way to play it', { id: 'next', disabled: ways.length < 2 })}</div>
-      <p class="small" role="status">${at === 0 ? 'The usual way' : 'Your way'}, ${at + 1} of ${ways.length}</p>${easier}
-      ${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned', icon: 'learned' })}
-      <p class="small">Both count for every song. Change them any time.</p></div>`);
+      <p class="small" role="status">${at === 0 ? 'The usual way' : 'Your way'}, <span class="num">${at + 1}</span> of <span class="num">${ways.length}</span></p>${easier}
+      ${button(known ? 'Show it on top again' : 'I know this one, hide it', { style: 'main', id: 'learned', icon: 'tick' })}
+      <p class="small">Your way and Learned apply to every song.</p></div>`, { heading: chordTile(name, 'mid') });
     onTap(panel, {
       '#prev': () => turn(-1),
       '#next': () => turn(1),

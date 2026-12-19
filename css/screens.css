@@ -7,9 +7,9 @@
 .lib-head .btn { padding: 0 16px; }
 .wave-header { position: absolute; inset: 0; width: 100%; height: 100%; }
 .drawing-header { position: absolute; inset: auto 0 0; }
-.lib-tools { padding: 16px var(--gutter) 10px; display: grid; gap: 10px; }
-.lib-row { display: flex; gap: 10px; align-items: center; }
-.lib-row .seg { flex: 1; }
+.lib-tools { padding: 16px var(--gutter) 12px; display: grid; gap: 12px; }
+.lib-row { display: flex; gap: 12px; align-items: center; }
+.lib-row .seg { flex: 1; min-width: 0; }
 .lib-row .field { flex: 1; min-width: 0; }
 .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 3px var(--gutter); }
 .chips::-webkit-scrollbar { display: none; }
@@ -35,7 +35,7 @@
 .facts .chip { margin-left: auto; }
 .facts p { width: 100%; }
 .bar .section { flex: 1; min-width: 0; padding-left: 10px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar output { min-width: 44px; text-align: center; font-weight: 800; }
+.bar output { min-width: 44px; text-align: center; font: var(--t-row); }
 .ear { width: 16px; height: 16px; margin-left: 10px; border-radius: 50%; border: 3px solid var(--tuned); flex: none; }
 .ear + .section { padding-left: 4px !important; }
 .ear.on { background: var(--tuned); }
@@ -132,15 +132,17 @@
 .chords-page h2 { margin-top: 12px; }
 .choose { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; padding-top: 8px; }
 .choose button { border: 2px solid var(--ink); border-radius: var(--r-plate); padding: 10px 6px; display: grid; justify-items: center; gap: 5px; }
-.choose em { font: 600 .9375rem/1.2 var(--font-text); }
-.choose [aria-pressed=true] em::after { content: "On top"; }
-.choose [aria-pressed=false] em::after { content: "Learned"; }
+.choose em { font: var(--t-small); font-weight: 600; }
+/* Choose: a card on top carries the tick in its corner. */
+.choose button { position: relative; }
+.choose button > svg.drawn { position: absolute; top: 8px; right: 8px; width: 20px; height: 20px; }
 .choose [aria-pressed=false] { border: 2px dashed var(--edge); color: var(--muted); }
 .choose [aria-pressed=false] > :not(em) { opacity: .5; }
 
 /* Tuner */
 .tuner { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.pick-strings { padding: 4px var(--gutter) 0; display: grid; gap: 10px; }
+.pick-strings { padding: 4px var(--gutter) 0; display: grid; gap: 8px; }
+#low .seg { min-height: 40px; }
 .reading { padding: 14px var(--gutter) 14px; display: flex; align-items: center; gap: 18px; min-height: 110px; }
 .reading b { font: 400 4.5rem/1 var(--font-display); letter-spacing: -.02em; min-width: 64px; }
 .reading p:first-child { font: 700 1.25rem/1.15 var(--font-text); }
@@ -156,11 +158,11 @@
 .one-string .tuned-dot { fill: var(--tuned); }
 .one-string .note-name { fill: #FFFFFF; stroke: none; font: 400 36px var(--font-display); text-anchor: middle; }
 .one-string .check { stroke: #FFFFFF; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-.one-string .cents { fill: #FFFFFF; stroke: none; font: 800 14px var(--font-text); text-anchor: middle; }
+.one-string .cents { fill: #FFFFFF; stroke: none; font: 400 15px var(--font-display); text-anchor: middle; }
 .one-string .turn { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .one-string .turn-head { fill: var(--ink); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 .one-string .tick { stroke: var(--edge); stroke-width: 2; }
-.one-string .tick-label { fill: var(--muted); stroke: none; font: 600 12px var(--font-text); text-anchor: middle; }
+.one-string .tick-label { fill: var(--muted); stroke: none; font: 400 15px var(--font-display); text-anchor: middle; }
 .one-string .zone { fill: var(--tuned); opacity: .35; stroke: none; }
 .one-string .pointer { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
 .side { position: absolute; bottom: 44px; font-weight: 700; color: var(--muted); opacity: .55; }
@@ -195,7 +197,7 @@
 .shared-head .cover { width: 72px; flex: none; }
 .shared-head h2 { font: 400 1.375rem/1.15 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
 .shared-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
-.shared-chords { display: flex; flex-wrap: wrap; gap: 6px; }
+.shared-chords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 4px; }
 .get-rule { font-weight: 700; }
 .get > .chip.check { justify-self: start; }
 .get-actions, .get-safari { display: grid; gap: 8px; }
@@ -220,7 +222,7 @@
 
 /* The bar at the bottom of the main screens */
 .tabs { flex: none; display: flex; border-top: 2px solid var(--line); background: var(--page); padding-bottom: env(safe-area-inset-bottom); }
-.tabs a { flex: 1; display: grid; justify-items: center; gap: 2px; padding: 8px 0 6px; font: 600 .75rem/1.2 var(--font-text); color: var(--muted); text-decoration: none; }
+.tabs a { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 8px 0 8px; font: var(--t-label); color: var(--muted); text-decoration: none; }
 .tabs svg { width: 26px; height: 26px; }
 .tabs a:not([aria-current]) .print { opacity: .35; }
 .tabs [aria-current=page] { color: var(--ink); }

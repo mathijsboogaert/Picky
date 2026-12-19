@@ -1,12 +1,12 @@
 // One song: reading it, and playing along.
 import { $, $$, app, esc, onTap, clamp, say, stayAwake, reducedMotion } from '../ui/dom.js';
-import { store, save, prefs, toggleFavourite, setKnown } from '../store.js';
+import { store, save, prefs, toggleFavourite, setKnown, setInstrument } from '../store.js';
 import { findSong, view, soundsLike, isYourVersion, isShipped } from '../songs.js';
 import { takeNote, shareSong } from '../share.js';
 import { timeline, parseStrum, parsePick, mixes } from '../chordpro.js';
 import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
-import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, songDock } from '../ui/components.js';
+import { button, iconButton, segmented, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
@@ -118,7 +118,7 @@ export function songScreen(id) {
     $('#top').innerHTML = playing
       ? `<div class="bar">${listening}<span class="section" id="section"></span>${pace}${button('Stop', { style: 'main', id: 'stop' })}</div>`
       : `${topBar(v.meta.title ?? 'Song', { after: favouriteButton(id, v.fav, v.meta.title) + iconButton('settings', 'Song settings', { id: 'settings' }) })}
-        <div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
+        <div class="facts" role="region" aria-label="About this song">${coverLink()}${levelTag(v.level.level)}${capoTag(v.capo)}${isYourVersion(id) ? versionTag() : ''}${instrumentButton()}${segmented('show', views(), shown(), 'Show')}${v.capo ? `<p class="small">${soundsLike(v)}</p>` : ''}</div>`;
     const asking = mode === 'asking';
     $('#dock').innerHTML = songDock({ playing, asking, before: blocked ? notice(micHelp(blocked)) : note ? noteHtml() : '' });
   }
@@ -145,6 +145,10 @@ export function songScreen(id) {
     if (!c.url) return `<span class="cover-link">${coverArt(c)}</span>`;
     return `<a class="cover-link" href="${esc(c.url)}" target="_blank" rel="noopener" aria-label="Listen on Apple Music${c.album ? `, from ${esc(c.album)}` : ''}">${coverArt(c)}</a>`;
   }
+
+  // A song for both: switch it between guitar and ukulele, for the whole app.
+  const other = () => (v.inst === 'guitar' ? 'ukulele' : 'guitar');
+  const instrumentButton = () => (v.meta.instrument === 'both' ? iconButton(v.inst, `Playing ${v.inst}. Switch to ${other()}`, { id: 'inst' }) : '');
 
   const percent = () => `${Math.round(speed() * 100)}%`;
 
@@ -213,6 +217,7 @@ export function songScreen(id) {
     '#next': () => player.goTo(player.nextChange()),
     '[data-speed]': (b) => { p.speed = clamp(Math.round((speed() + b.dataset.speed * 0.1) * 10) / 10, 0.3, 2); save(); $('#speed').textContent = percent(); say(`${percent()} speed`); },
     '#choose': chooseChords,
+    '#inst': () => { setInstrument(other()); shownMode = null; draw(); },
     '#undo': () => {
       const old = note?.old;
       if (!old) return;
@@ -238,11 +243,11 @@ export function songScreen(id) {
   function showShape(name) { chordPanel(name, v.inst, () => { shownMode = null; draw(); }); }
   function chooseChords() {
     const card = (n) => chooseCard(n, v.inst, !store.known[v.inst].includes(n));
-    const panel = sheet.open('Chords on top', `<p class="small">Keep the chords you are still learning on top. Your choice counts for every song.</p><div class="choose">${v.unique.map(card).join('')}</div>`);
+    const panel = sheet.open('Chords on top', `<p class="small">Tap to hide chords you know. Counts for every song.</p><div class="choose">${v.unique.map(card).join('')}</div>`);
     onTap(panel, {
       '[data-chord]': (b) => {
         const onTop = b.getAttribute('aria-pressed') !== 'true';
-        b.setAttribute('aria-pressed', onTop);
+        setTicked(b, onTop);
         setKnown(v.inst, b.dataset.chord, !onTop);
         drawStrip();
       },

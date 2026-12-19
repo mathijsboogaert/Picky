@@ -26,6 +26,7 @@
   --t-chord: 800 1.25rem/1.2 var(--font-text);
   --t-ui: 600 1.0625rem/1.3 var(--font-text);
   --t-small: 500 0.9375rem/1.35 var(--font-text);
+  --t-label: 700 .8125rem/1.1 var(--font-text); /* only a word stacked under an icon */
 
   /* Shape */
   --r-plate: 12px;
