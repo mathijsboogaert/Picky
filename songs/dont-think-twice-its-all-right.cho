@@ -8,7 +8,8 @@
 {tempo: 109}
 {time: 4/4}
 {strum: D - D U D - D U}
-{view: strum}
+{pick: B 3 4 2 B 3 4 2}
+{view: pick}
 
 {comment: Draft timing. Am Am7/G F share the time of two chords.}
 
