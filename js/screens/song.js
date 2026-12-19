@@ -9,6 +9,8 @@ import { Player } from '../player.js';
 import { sheetMusic } from '../ui/sheet-music.js';
 import { button, iconButton, segmented, quietLinks, fitTiles, stageBar, stepper, countTile, checkChip, favouriteButton, levelTag, capoTag, topBar, notice, flash, versionTag, micHelp, sheet, chordTile, chordDiagram, coverArt, chordStrip, chooseCard, setTicked, songDock } from '../ui/components.js';
 import { songSettings } from './song-settings.js';
+import { changeTrainer } from './trainer.js';
+import { hardestPair } from '../music.js';
 import { chordPanel } from '../ui/chord-panel.js';
 import { coverOf, coverHidden, findCover } from '../covers.js';
 
@@ -315,7 +317,11 @@ export function songScreen(id) {
 
   onTap($('.screen'), {
     '[data-fav]': (b) => b.setAttribute('aria-pressed', toggleFavourite(id)),
-    '#settings, #capo-tag': () => songSettings({ id, view: () => v, pattern, picking, shown, views, redraw: () => { shownMode = null; draw(); } }),
+    '#settings, #capo-tag': () => {
+      const pair = hardestPair(player.events, v.inst);
+      const trainer = pair && { pair, open: () => changeTrainer({ pair, inst: v.inst, capo: v.capo, tempo: tempo(), perBar: beatsInBar(v.meta.time) }) };
+      songSettings({ id, view: () => v, pattern, picking, shown, views, trainer, redraw: () => { shownMode = null; draw(); } });
+    },
     '[data-show]': (b) => { p.show = b.dataset.show; delete p.strums; save(); shownMode = null; draw(); },
     '#auto': () => start('auto'),
     '#follow': () => start('follow'),

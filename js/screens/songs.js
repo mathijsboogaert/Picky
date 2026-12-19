@@ -32,10 +32,14 @@ function moreButton() {
   return countChip('Filters', on, { id: 'filters', 'aria-expanded': String(!!store.lib.more), 'aria-controls': 'more' });
 }
 
+// The library shows guitar songs, ukulele songs or both: each is on or off, at least one on.
+const INSTS = ['guitar', 'ukulele'];
+const shows = () => { const p = Array.isArray(store.lib.plays) ? store.lib.plays.filter((x) => INSTS.includes(x)) : []; return p.length ? p : INSTS; };
+
 function matches(v) {
   const L = store.lib;
   const own = v.meta.instrument ?? 'guitar';
-  if (own !== 'both' && own !== store.inst) return false;
+  if (own !== 'both' && !shows().includes(own)) return false;
   if (L.level && v.level.level > L.level) return false;
   if (Object.entries(FILTERS).some(([k, [, test]]) => L[k] && !test(v))) return false;
   const q = query.trim().toLowerCase();
@@ -73,7 +77,7 @@ export function songsScreen() {
   app.innerHTML = `<main class="scroll" id="lib" tabindex="-1">
     <header class="lib-head">${waveHeader()}<h1 tabindex="-1">Picky</h1>${iconButton('plus', 'Add song', { solid: true, href: '#add' })}</header>
     <div class="lib-tools">
-      ${instrumentSwitch(store.inst)}${levelPicker(L.level ?? 0)}
+      ${instrumentSwitch(shows())}${levelPicker(L.level ?? 0)}
       <div class="lib-row"><label class="search">${drawn('search')}<input class="field" id="q" type="search" placeholder="Song, artist, chord" aria-label="Search title, artist or chord" value="${esc(query)}" autocomplete="off"></label>${moreButton()}</div>
       <div class="chips" id="more" ${L.more ? '' : 'hidden'}>${Object.entries(FILTERS).map(([k, [text]]) => toggle(text, L[k], { 'data-filter': k })).join('')}</div>
     </div>
@@ -88,7 +92,18 @@ export function songsScreen() {
   $('#q').addEventListener('input', (e) => { query = e.target.value; clearTimeout(typing); typing = setTimeout(drawRows, 150); });
   $('#sort').addEventListener('change', (e) => change('sort', e.target.value));
   onTap(lib, {
-    '[data-inst]': (b) => { setInstrument(b.dataset.inst); pressOne(b, $$('[data-inst]', lib)); drawRows(); },
+    '[data-inst]': (b) => {
+      const k = b.dataset.inst, now = shows();
+      let p = now.includes(k) ? now.filter((x) => x !== k) : [...now, k];
+      if (!p.length) p = INSTS.filter((x) => x !== k); // turning off the last one swaps to the other
+      store.lib.plays = p;
+      delete store.lib.show;
+      // One instrument on: that is the one he plays, for chord shapes and songs for both.
+      if (p.length === 1) setInstrument(p[0]);
+      save();
+      $$('[data-inst]', lib).forEach((x) => x.setAttribute('aria-pressed', String(p.includes(x.dataset.inst))));
+      drawRows();
+    },
     '[data-filter]': (b) => { const k = b.dataset.filter; change(k, !L[k]); setTicked(b, L[k]); $('#filters').outerHTML = moreButton(); },
     '#filters': () => { L.more = !L.more; save(); $('#more').hidden = !L.more; $('#filters').outerHTML = moreButton(); },
     '[data-fav]': (b) => { b.setAttribute('aria-pressed', toggleFavourite(b.dataset.fav)); if (L.fav) drawRows(); },

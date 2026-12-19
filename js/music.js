@@ -340,6 +340,31 @@ export function difficulty(names, { instrument = 'guitar', changesPerBar = 1, te
   return { level, reason, barres, points };
 }
 
+// The change worth practising: of the neighbouring pairs of different chords,
+// the one with the highest shape cost (hard shapes, and how many fingers move).
+// Pairs heard at least twice come first, ties go to the most frequent.
+// Returns { a, b, key: 'a>b', count } or null.
+export function hardestPair(events, instrument = 'guitar') {
+  const names = events.filter((e) => !e.rest && parseChord(e.name)).map((e) => e.name);
+  const pairs = new Map();
+  for (let i = 1; i < names.length; i++) {
+    const [x, y] = [names[i - 1], names[i]];
+    if (x === y) continue;
+    const key = pairs.has(`${y}>${x}`) ? `${y}>${x}` : `${x}>${y}`;
+    pairs.set(key, (pairs.get(key) ?? 0) + 1);
+  }
+  const cost = (a, b) => {
+    const sa = chordShape(a, instrument);
+    const sb = chordShape(b, instrument);
+    const moved = sa && sb ? sa.frets.filter((f, i) => f !== sb.frets[i] && (f || sb.frets[i])).length / sa.frets.length : 1;
+    return shapeLevel(a, instrument) + shapeLevel(b, instrument) + moved;
+  };
+  const list = [...pairs].map(([key, count]) => { const [a, b] = key.split('>'); return { a, b, key, count, cost: cost(a, b) }; });
+  const often = list.filter((p) => p.count >= 2);
+  const pick = (often.length ? often : list).sort((p, q) => q.cost - p.cost || q.count - p.count)[0];
+  return pick ? { a: pick.a, b: pick.b, key: pick.key, count: pick.count } : null;
+}
+
 // Same sounding key, friendlier shapes: capo 0 to 5 with the fewest barres.
 export function easiestCapo(soundingNames, instrument = 'guitar', flats = false) {
   let best = null;

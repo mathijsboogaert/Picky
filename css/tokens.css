@@ -41,8 +41,7 @@
   --wave-3: #F283AE;
   --wave-4: #F9B92F;
 
-  /* Same in light and dark: the tuner pegs sit on the dark board, the backdrop dims any page. */
-  --peg-tuned: #5FD39B;
+  /* Same in light and dark: the backdrop dims any page. */
   --backdrop: rgba(11, 9, 7, .6);
 
   /* Motion */

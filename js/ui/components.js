@@ -27,6 +27,7 @@ const ICONS = {
   tick: ['green', '<circle cx="10" cy="14" r="6"/>', '<path d="M4.4 12.6 Q6.9 15.1 9.3 18.3 Q12.6 10.2 20.8 3.4"/>'],
   loop: ['cobalt', '<circle cx="11.6" cy="12.4" r="7"/>', '<path d="M19.6 12.4 Q19.4 19.4 12 19.7 Q4.5 19.5 4.3 12.2 Q4.5 4.7 11.6 4.4 Q14.8 4.4 17.2 6.4"/><path d="M12.9 7 Q15.2 6.8 17.4 6.6 Q17.2 4.4 17.5 2.3"/>'],
   metronome: ['mustard', '<path d="M8 4h8l4 16H4z"/>', '<path d="M8.6 3.8 Q12 3.4 15.4 3.9 Q17.6 12 19.8 20.2 Q12 20.7 4.2 20.1 Q6.4 12 8.6 3.8Z"/><path d="M11.6 17.4 Q13.8 11.8 16.8 5.6"/><circle cx="14.2" cy="10.6" r="1.7" class="dot"/>'],
+  trainer: ['tomato', '<circle cx="12" cy="13.6" r="7.4"/>', '<path d="M12.3 5.9 Q19.7 6.1 19.8 13.6 Q19.6 21.1 12 21.2 Q4.4 21 4.3 13.5 Q4.5 6.3 10.6 5.9"/><path d="M9.8 2.8 Q12 2.5 14.2 2.9M12 3 Q12.1 4.4 12 5.8M12.1 13.6 Q11.9 11.3 12.1 9"/><circle cx="12.1" cy="13.6" r="1.4" class="dot"/>'],
   search: ['cobalt', '<circle cx="10.5" cy="10.5" r="6.5"/>', '<path d="M10.4 3.6 Q17.4 3.8 17.2 10.6 Q17 17.4 10.2 17.2 Q3.6 16.8 3.7 10.2 Q4 4 9.2 3.7"/><path d="M15.4 15.6 Q18 18 20.6 20.7"/>'],
 };
 export const drawn = (name) => { const [ink, print, line] = ICONS[name]; return `<svg class="drawn" viewBox="0 0 24 24" aria-hidden="true"><g class="print" style="fill:var(--print-${ink})" transform="translate(1.4 1.4)">${print}</g><g class="line">${line}</g></svg>`; };
@@ -64,11 +65,13 @@ export const countChip = (text, count, rest = {}) => tap(`chip check counter${co
 // Guitar and ukulele always show their drawn icon, wherever they can be chosen.
 export const GUITAR_UKULELE = [['guitar', 'Guitar', 'guitar'], ['ukulele', 'Ukulele', 'ukulele']];
 // The one instrument switch: library, Chords, Tuner and Add. both: Add and Edit
-// also offer a song for both, its two icons overlapped.
+// also offer a song for both, its two icons overlapped. value can be a list:
+// the library turns guitar and ukulele on and off one by one, both or one of them.
 export function instrumentSwitch(value, { both = false } = {}) {
-  const options = both ? [...GUITAR_UKULELE, ['both', 'Both']] : GUITAR_UKULELE;
+  const options = [...GUITAR_UKULELE, ...(both ? [['both', 'Both']] : [])];
+  const on = (v) => (Array.isArray(value) ? value.includes(v) : v === value);
   const pair = `<span class="pair-icons">${drawn('guitar')}${drawn('ukulele')}</span>`;
-  return `<div class="seg inst-switch${both ? ' with-both' : ''}" role="group" aria-label="Instrument">${options.map(([v, t, icon]) => `<button type="button" data-inst="${v}" aria-pressed="${v === value}">${icon ? drawn(icon) : pair}${t}</button>`).join('')}</div>`;
+  return `<div class="seg inst-switch${both ? ' with-both' : ''}" role="group" aria-label="Instrument">${options.map(([v, t, icon]) => `<button type="button" data-inst="${v}" aria-pressed="${on(v)}">${icon ? drawn(icon) : pair}${t}</button>`).join('')}</div>`;
 }
 
 // ---------- Labels ----------
@@ -138,6 +141,8 @@ const TABS = [['songs', 'Songs'], ['chords', 'Chords'], ['tuner', 'Tuner']];
 export const tabBar = (here) => `<nav class="tabs" aria-label="Main">${TABS.map(([id, text]) => `<a href="#${id}" ${id === here ? 'aria-current="page"' : ''}>${drawn(id)}${text}</a>`).join('')}</nav>`;
 // A small heading that groups the rows of a settings panel.
 export const settingGroup = (title, { icon = '' } = {}) => `<h3 class="set-group${icon ? ' with-icon' : ''}">${icon ? drawn(icon) : ''}${esc(title)}</h3>`;
+// A row that opens more: title, hint and the next chevron, all one button.
+export const settingButton = (title, hint, rest = {}) => tap('set set-open', `<span><span class="set-title">${esc(title)}</span>${hint ? `<span class="small">${hint}</span>` : ''}</span>${drawn('next')}`, rest);
 export const settingRow = (title, hint, control, cls = '') => `<div class="set ${cls}"><div>${title}${hint ? `<p class="small">${hint}</p>` : ''}</div>${control}</div>`;
 // A quiet line with links in it: each [text] in the line becomes a link, with
 // the attributes of the next entry in links ({ href, target, ... } or { id } for a button).
@@ -163,8 +168,11 @@ export const micHelp = (code) => MIC_HELP[code] ?? MIC_HELP.failed;
 const dialog = $('#sheet');
 export const sheet = {
   // heading: HTML for the title, when it is more than words.
-  open(title, html, { heading = esc(title) } = {}) {
+  // closed: runs once when this sheet goes, however it goes.
+  open(title, html, { heading = esc(title), closed = null } = {}) {
     const was = dialog.open;
+    if (onClosed && onClosed !== closed) { const before = onClosed; onClosed = null; before(); }
+    onClosed = closed;
     const top = was ? dialog.scrollTop : 0;
     dialog.innerHTML = `<div class="panel"><header><h2 id="sheet-title" tabindex="-1">${heading}</h2>${button('Done', { style: 'quiet', 'data-close': true })}</header>${html}</div>`;
     if (!was) { dialog.showModal(); $('#sheet-title', dialog).focus(); }
@@ -173,6 +181,8 @@ export const sheet = {
   },
   close() { if (dialog.open) dialog.close(); },
 };
+let onClosed = null;
+dialog.addEventListener('close', () => { const run = onClosed; onClosed = null; run?.(); });
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) sheet.close(); });
 
 // An album cover, or an empty square of the same size while there is none.
@@ -251,6 +261,8 @@ export function tabDrawing(lines) {
 }
 
 export const chordCard = (name, inst) => `${chordTile(name)}${chordDiagram(name, inst)}`;
+// One of the trainer's two chords: the big tile over its shape.
+export const trainerCard = (name, inst) => `<div class="trainer-card">${chordTile(name, 'big')}${chordDiagram(name, inst)}</div>`;
 
 // The shapes on top of a song, each a button, and Choose at the right edge:
 // the cards slide under it. How many are learned is only said, not shown.
@@ -359,5 +371,32 @@ export const sharedCard = ({ cover, title, artist, level, words, chords }) => `<
       <div class="shared-chords">${chords.slice(0, 6).map((n) => chordTile(n)).join('')}${chords.length > 6 ? `<span class="small"><span class="num">+${chords.length - 6}</span> more</span>` : ''}</div>
     </section>`;
 
-// The tuner's field for one string: the drawing while idle, the needle drawn into the svg.
-export const tunerField = () => `<div class="one-string">${illustration('tuner')}<svg viewBox="0 0 390 300" aria-hidden="true"></svg><span class="side low">Too low</span><span class="side high">Too high</span></div>`;
+// The tuner's field: every string at its real thickness, evenly spaced, the
+// names in pegs along the bottom. Idle, the drawn tuner (or his drawing) sits over them.
+export const tunerField = () => `<div class="string-field" id="field">${illustration('tuner') || `<span class="tuner-idle">${drawn('tuner')}</span>`}<svg class="string-lines" aria-hidden="true"></svg><div class="pegs" id="pegs"></div></div>`;
+// The strings, drawn for a field w x h. strings: [{ name, width }]. gap: px between strings.
+// current: the string he plays; bend: px it bends sideways, with the note in a dot there;
+// tuned: that string is in tune; off: cents to show under the dot.
+export function tunerStrings({ w, h, strings, gap, current = -1, bend = null, tuned = false, off = null, around = null }) {
+  const x0 = w / 2 - ((strings.length - 1) * gap) / 2;
+  const bottom = h - 64;
+  const mid = Math.round(bottom * 0.42);
+  return strings.map((s, i) => {
+    const x = x0 + i * gap;
+    const cls = i !== current ? 'rest' : tuned ? 'tuned' : 'current';
+    // Idle, strings stop 8 clear of the drawn tuner, with round ends.
+    if (around && Math.abs(x - around.x) < around.r + s.width / 2) {
+      return `<path class="${cls} broken" d="M${x} 0V${around.y - around.r - s.width / 2}M${x} ${around.y + around.r + s.width / 2}V${bottom}" stroke-width="${s.width}"/>`;
+    }
+    if (i !== current || bend === null) return `<path class="${cls}" d="M${x} 0V${bottom}" stroke-width="${s.width}"/>`;
+    // The note in a dot where the string is: ink while it is out, the tuned colour once in tune.
+    const b = tuned ? 0 : bend;
+    const dx = x + b;
+    const pull = x + b / 0.75;
+    const line = tuned ? `M${x} 0V${bottom}` : `M${x} 0C${pull} ${mid * 0.55} ${pull} ${mid * 1.45} ${x} ${bottom}`;
+    const cents = off === null || tuned ? '' : `<text class="cents" x="${dx + (b < 0 ? 32 : -32)}" y="${mid + 6}" text-anchor="${b < 0 ? 'start' : 'end'}">${off > 0 ? '+' : off < 0 ? '\u2212' : ''}${Math.abs(off)}</text>`;
+    return `<path class="${cls}" d="${line}" stroke-width="${s.width}"/><circle class="note-dot${tuned ? ' tuned' : ''}" cx="${dx}" cy="${mid}" r="22"/><text class="note-name" x="${dx}" y="${mid + 7}">${esc(s.name)}</text>${cents}`;
+  }).join('');
+}
+// A string's name in a peg under it: tap to listen to that one only.
+export const tunerPeg = (s, i, { x, label, current, locked, tuned }) => `<button type="button" class="peg${current ? ' current' : ''}${tuned ? ' tuned' : ''}" data-string="${i}" aria-pressed="${locked}" aria-label="${esc(label)}" style="left:${x}px">${tuned ? drawn('tick') : ''}<span>${esc(s.name)}</span></button>`;

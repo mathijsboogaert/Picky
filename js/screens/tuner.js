@@ -1,9 +1,9 @@
-// The tuner, for the instrument chosen in the app. One string at a time:
-// a single big string that bends out of line until it is in tune.
+// The tuner, for the instrument chosen in the app. Every string is always
+// there with its name; the one he plays bends out of line until it is in tune.
 import { $, $$, app, onTap, stayAwake } from '../ui/dom.js';
 import { store, save, setInstrument as chooseInstrument } from '../store.js';
 import { Mic, rms, detectPitch } from '../audio.js';
-import { button, segmented, pressOne, topBar, micHelp, tabBar, instrumentSwitch, tunerField } from '../ui/components.js';
+import { button, segmented, pressOne, topBar, micHelp, tabBar, instrumentSwitch, tunerField, tunerStrings, tunerPeg } from '../ui/components.js';
 
 // MIDI note, name and drawn thickness, in the order you tune them.
 const STRINGS = {
@@ -11,11 +11,13 @@ const STRINGS = {
   ukulele: [[67, 'G', 6], [60, 'C', 9], [64, 'E', 7.5], [69, 'A', 6]],
 };
 const PLACE = { guitar: ['thickest', '5th', '4th', '3rd', '2nd', 'thinnest'], ukulele: ['top', '3rd', '2nd', 'bottom'] };
+const GAP = { guitar: 52, ukulele: 72 }; // px between two strings
 const IN_TUNE = 5; // cents
 const HOLD = 1; // seconds in tune before a string is done
 const FAR = 170; // cents: probably the wrong string
 const QUIET = 2.5; // seconds before the last reading disappears
 const FRAME = 66; // ms between two listens
+const IDLE = ['Tune up', 'Take the capo off, then play one string at a time.'];
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 
 export function tunerScreen() {
@@ -35,53 +37,50 @@ export function tunerScreen() {
 
   app.innerHTML = `${topBar('Tuner', { back: null })}<main class="tuner">
     <div class="pick-strings">${instrumentSwitch(store.inst)}<div id="low" ${store.inst === 'ukulele' ? '' : 'hidden'}>${segmented('low', [['no', 'High G'], ['yes', 'Low G']], T.low ? 'yes' : 'no', 'G string')}</div></div>
-    <div class="reading"><b id="note"></b><div><p id="word" role="status"></p><p class="small" id="tip"></p></div></div>
+    <div class="message"><h2 id="word" role="status"></h2><p class="small" id="tip"></p></div>
     ${tunerField()}
-    <div class="pegs" id="pegs"></div>
     <div class="foot">${button('Start tuner', { style: 'main', id: 'listen' })}</div></main>${tabBar('tuner')}`;
 
   // ---------- Drawing ----------
 
-  // Where a number of cents sits across the field: 3 units per cent.
-  const across = (c) => 195 + Math.max(-160, Math.min(160, c * 3));
-  const scale = () => [-50, -25, 0, 25, 50].map((c) => `<path class="tick" d="M${across(c)} 268v12"/>${c ? `<text class="tick-label" x="${across(c)}" y="296">${c > 0 ? `+${c}` : c}</text>` : ''}`).join('')
-    + `<rect class="zone" x="${across(-IN_TUNE)}" y="262" width="${across(IN_TUNE) - across(-IN_TUNE)}" height="22" rx="3"/>`;
-
-  // One string. Out of tune it bends towards the side it is off, with the note
-  // in a dot at the bend. In tune the field goes green.
-  function drawString() {
-    const width = strings[current]?.width ?? 9;
-    const name = strings[current]?.name ?? '';
-    if (phase !== 'string') return '<path d="M195 -400V700" stroke-width="9"/>';
-    if (cents === null) return `<path class="target" d="M195 -400V700"/><path d="M195 -400V700" stroke-width="${width}"/>${scale()}`;
-    const tuned = Math.abs(cents) <= IN_TUNE;
-    const x = across(cents);
-    const off = Math.round(cents);
-    const dot = `<circle class="note-dot" cx="${x}" cy="130" r="44"/><text class="note-name" x="${x}" y="134">${name}</text><text class="cents" x="${x}" y="155">${off > 0 ? `+${off}` : off}</text>`;
-    if (tuned) return `<rect class="in-tune" x="-400" y="-400" width="1190" height="1100"/><path class="tuned" d="M195 -400V700" stroke-width="${width + 4}"/>${scale()}<circle class="note-dot tuned-dot" cx="195" cy="130" r="44"/><path class="check" d="M176 131l13 13 24-27"/>`;
-    const pull = 195 + (x - 195) / 0.75;
-    const bow = `M195 -400V-100C${pull} 40 ${pull} 220 195 400V700`;
-    const turn = off < 0 ? `<path class="turn" d="M${x + 62} 108a26 26 0 1 1 0 44"/><path class="turn-head" d="M${x + 62} 152l-9 -9 3 13Z"/>` : `<path class="turn" d="M${x - 62} 108a26 26 0 1 0 0 44"/><path class="turn-head" d="M${x - 62} 152l9 -9 -3 13Z"/>`;
-    return `<path class="target" d="M195 -400V700"/><path class="bent" d="${bow}" stroke-width="${width}"/>${scale()}<path class="pointer" d="M${x} 262V284"/>${dot}${Math.abs(off) <= FAR ? turn : ''}`;
+  // The strings of the chosen instrument, low G or not.
+  function setStrings() {
+    const inst = store.inst;
+    strings = STRINGS[inst].map(([midi, name, width], i) => ({ midi: inst === 'ukulele' && T.low && i === 0 ? midi - 12 : midi, name, width }));
   }
 
   function draw([word, tip]) {
+    const inst = store.inst;
     const tuned = cents !== null && Math.abs(cents) <= IN_TUNE;
     if ($('#word').textContent !== word) $('#word').textContent = word;
     $('#tip').textContent = tip;
-    $('#note').textContent = phase === 'string' && cents === null ? strings[current].name : '';
-    $('#note').hidden = phase !== 'string' || cents !== null;
-    $('.reading').classList.toggle('tuned', tuned);
     $('.tuner').dataset.phase = phase;
-    $('.side.low').classList.toggle('on', cents !== null && cents < -IN_TUNE);
-    $('.side.high').classList.toggle('on', cents !== null && cents > IN_TUNE);
-    $('.one-string svg').innerHTML = drawString();
-    $$('[data-string]').forEach((b, i) => {
-      b.classList.toggle('tuned', done.has(i));
-      b.classList.toggle('current', i === current);
-      b.setAttribute('aria-pressed', i === locked);
-    });
+    const field = $('#field');
+    const w = field.clientWidth;
+    const h = field.clientHeight;
+    const svg = $('svg.string-lines', field);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const listening = phase === 'string';
+    const bend = listening && cents !== null ? Math.max(-60, Math.min(60, cents * 1.2)) : null;
+    // On a narrow phone the strings close up a little, so every peg fits.
+    const gap = Math.min(GAP[inst], (w - 48) / (strings.length - 1));
+    // Idle: the strings make room for the drawn tuner (36 from its centre, plus 8).
+    const icon = $('.tuner-idle', field);
+    const around = phase === 'idle' && icon ? { x: w / 2, y: Math.round(h * 0.28), r: 44 } : null;
+    svg.innerHTML = tunerStrings({ around, w, h, strings, gap, current: listening ? current : -1, bend, tuned: listening && tuned && good >= HOLD, off: cents === null ? null : Math.round(cents) });
+    const x0 = w / 2 - ((strings.length - 1) * gap) / 2;
+    $('#pegs').innerHTML = strings.map((st, i) => tunerPeg(st, i, {
+      x: x0 + i * gap,
+      label: `${st.name}, ${PLACE[inst][i]} string`,
+      current: listening && i === current,
+      locked: i === locked,
+      tuned: done.has(i),
+    })).join('');
   }
+  function redraw() { if (!left) draw([$('#word').textContent, $('#tip').textContent]); }
+  // The field's size decides where the strings go: draw again when it changes.
+  const sized = typeof ResizeObserver === 'function' ? new ResizeObserver(redraw) : null;
+  sized?.observe($('#field'));
 
   function askString() {
     const { name } = strings[current];
@@ -98,20 +97,19 @@ export function tunerScreen() {
 
   // ---------- Which instrument ----------
 
+  // A new instrument or G string: the strings change, what was tuned is forgotten.
   function setInstrument(inst, low) {
     chooseInstrument(inst);
     T.low = inst === 'ukulele' && low;
     save();
-    strings = STRINGS[inst].map(([midi, name, width], i) => ({ midi: T.low && i === 0 ? midi - 12 : midi, name, width }));
+    setStrings();
     done = new Set();
     locked = null;
-    phase = 'string';
     pressOne($(`[data-inst="${inst}"]`), $$('[data-inst]'));
     $('#low').hidden = inst !== 'ukulele';
     pressOne($(`[data-low="${T.low ? 'yes' : 'no'}"]`), $$('[data-low]'));
-    $('#pegs').innerHTML = strings.map((s, i) => `<button type="button" data-string="${i}" aria-label="${s.name}, ${PLACE[inst][i]} string">${s.name}</button>`).join('');
     choose(0);
-    draw(askString());
+    draw(phase === 'idle' ? IDLE : askString());
   }
 
   // ---------- One string ----------
@@ -157,10 +155,9 @@ export function tunerScreen() {
     stayAwake(false);
     if (left) return;
     phase = 'idle';
-    choose(0);
-    $('#pegs').innerHTML = '';
+    choose(locked ?? 0);
     $('#listen').textContent = problem ? 'Try again' : 'Start tuner';
-    draw(problem ? micHelp(problem) : ['Tune up', 'Take the capo off, then play one string at a time.']);
+    draw(problem ? micHelp(problem) : IDLE);
   }
 
   async function start() {
@@ -176,7 +173,9 @@ export function tunerScreen() {
     mic.onended = () => stop();
     stayAwake(true);
     b.textContent = 'Stop tuner';
-    setInstrument(store.inst, T.low);
+    phase = 'string';
+    choose(locked ?? 0);
+    draw(askString());
     let last = performance.now();
     timer = setInterval(() => {
       const t = performance.now();
@@ -188,28 +187,18 @@ export function tunerScreen() {
 
   onTap($('.tuner'), {
     '#listen': () => (phase === 'idle' ? start() : stop()),
-    '[data-inst]': (b) => {
-      const inst = b.dataset.inst;
-      if (phase !== 'idle') { setInstrument(inst, T.low); return; }
-      chooseInstrument(inst);
-      pressOne(b, $$('[data-inst]'));
-      $('#low').hidden = inst !== 'ukulele';
-    },
-    '[data-low]': (b) => {
-      if (phase !== 'idle') { setInstrument('ukulele', b.dataset.low === 'yes'); return; }
-      T.low = b.dataset.low === 'yes';
-      save();
-      pressOne(b, $$('[data-low]'));
-    },
+    '[data-inst]': (b) => setInstrument(b.dataset.inst, T.low),
+    '[data-low]': (b) => setInstrument('ukulele', b.dataset.low === 'yes'),
     '[data-string]': (b) => {
       const i = +b.dataset.string;
       locked = locked === i ? null : i;
       choose(i);
-      draw(askString());
+      draw(phase === 'idle' ? IDLE : askString());
     },
   });
   const hide = () => { if (document.hidden && phase !== 'idle') stop(); };
   document.addEventListener('visibilitychange', hide);
+  setStrings();
   stop();
-  return () => { left = true; document.removeEventListener('visibilitychange', hide); stop(); app.replaceChildren(); };
+  return () => { left = true; sized?.disconnect(); document.removeEventListener('visibilitychange', hide); stop(); app.replaceChildren(); };
 }

@@ -30,7 +30,9 @@ export function migrate(saved) {
   const plays = Array.isArray(lib.plays) ? lib.plays.filter((k) => INSTRUMENTS.includes(k)) : INSTRUMENTS.includes(lib.inst) ? [lib.inst] : [];
   const inst = INSTRUMENTS.includes(saved.inst) ? saved.inst : plays.length === 1 ? plays[0] : INSTRUMENTS.includes(tuner.inst) ? tuner.inst : 'guitar';
   delete lib.inst;
-  delete lib.plays;
+  delete lib.show;
+  // The library keeps its own filter: guitar, ukulele or both on.
+  if (plays.length) lib.plays = plays; else delete lib.plays;
   delete tuner.inst;
   const prefs = {};
   for (const [id, p] of Object.entries(isObject(saved.prefs) ? saved.prefs : {})) {
@@ -55,6 +57,8 @@ export function read() {
     size: saved.size >= 14 && saved.size <= 34 ? saved.size : DEFAULTS.size,
     lib: { ...DEFAULTS.lib, ...(isObject(saved.lib) ? saved.lib : {}) },
     tuner: { ...DEFAULTS.tuner, ...(isObject(saved.tuner) ? saved.tuner : {}) },
+    // Best number of chord changes in one minute, per instrument: { guitar: { 'D>Dsus4': 24 } }.
+    best: Object.fromEntries(['guitar', 'ukulele'].map((k) => [k, Object.fromEntries(Object.entries(isObject(saved.best?.[k]) ? saved.best[k] : {}).filter(([, n]) => Number.isInteger(n) && n >= 0))])),
     practice: Object.fromEntries(Object.entries(DEFAULTS.practice).map(([k, on]) => [k, typeof saved.practice?.[k] === 'boolean' ? saved.practice[k] : on])),
   };
 }
@@ -63,6 +67,15 @@ export const store = read();
 setChosenShapes(store.shapes);
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(store)); return true; } catch { return false; }
+}
+// A new best for a pair of chords. Returns whether it beat the old one (and was saved).
+export function setBest(inst, key, n) {
+  const old = store.best[inst][key];
+  if (old !== undefined && n <= old) return false;
+  store.best[inst][key] = n;
+  if (save()) return true;
+  if (old === undefined) delete store.best[inst][key]; else store.best[inst][key] = old;
+  return false;
 }
 // Guitar or ukulele for the library, Chords, Tuner and songs for both.
 export function setInstrument(inst) {

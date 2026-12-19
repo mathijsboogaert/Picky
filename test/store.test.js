@@ -37,14 +37,14 @@ test('unreadable or odd saved data starts fresh', async () => {
 
 test('the old library and tuner instruments become one instrument', async () => {
   const inst = async (saved) => { const { store } = await open(saved); return [store.inst, store.lib, store.tuner]; };
-  assert.deepEqual(await inst({ lib: { inst: 'ukulele', sort: 'title' } }), ['ukulele', { sort: 'title' }, { low: false }]);
-  assert.deepEqual(await inst({ lib: { plays: ['ukulele', 'banjo'] } }), ['ukulele', { sort: 'recent' }, { low: false }]);
+  assert.deepEqual(await inst({ lib: { inst: 'ukulele', sort: 'title' } }), ['ukulele', { sort: 'title', plays: ['ukulele'] }, { low: false }]);
+  assert.deepEqual(await inst({ lib: { plays: ['ukulele', 'banjo'] } }), ['ukulele', { sort: 'recent', plays: ['ukulele'] }, { low: false }]);
   // Both ticked says nothing: the tuner decides, else guitar.
-  assert.deepEqual(await inst({ lib: { plays: ['guitar', 'ukulele'] }, tuner: { inst: 'ukulele', low: true } }), ['ukulele', { sort: 'recent' }, { low: true }]);
+  assert.deepEqual(await inst({ lib: { plays: ['guitar', 'ukulele'] }, tuner: { inst: 'ukulele', low: true } }), ['ukulele', { sort: 'recent', plays: ['guitar', 'ukulele'] }, { low: true }]);
   assert.deepEqual(await inst({ lib: { inst: 'all' }, tuner: { inst: 'banjo' } }), ['guitar', { sort: 'recent' }, { low: false }]);
   assert.deepEqual(await inst({}), ['guitar', { sort: 'recent' }, { low: false }]);
   // Saved by this Picky: kept as it is.
-  assert.deepEqual(await inst({ inst: 'ukulele', lib: { plays: ['guitar'] }, tuner: { inst: 'guitar' } }), ['ukulele', { sort: 'recent' }, { low: false }]);
+  assert.deepEqual(await inst({ inst: 'ukulele', lib: { plays: ['guitar'] }, tuner: { inst: 'guitar' } }), ['ukulele', { sort: 'recent', plays: ['guitar'] }, { low: false }]);
 });
 
 test('choosing the instrument saves it', async () => {

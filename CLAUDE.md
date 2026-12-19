@@ -63,7 +63,6 @@ No build step and no framework. Every piece of interface has one home, and scree
 | Illustrations and waves | `js/ui/art.js`, files in `art/` |
 | Follow me and Auto-scroll | `js/player.js` (no interface), `js/follow.js` (which chord is next) |
 | Microphone, pitch, chroma | `js/audio.js` |
-| Guitar or ukulele by one strum | `js/instrument-ear.js` |
 | Chords, keys, shapes, difficulty | `js/music.js` (`chordShapes` lists every way to play a chord; his choices are in `store.shapes`) |
 | Tapping a chord: ways to play it, learned | `js/ui/chord-panel.js` |
 | Album covers (iTunes search on the phone, never in the repo) | `js/covers.js` |
