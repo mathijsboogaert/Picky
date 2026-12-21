@@ -1,6 +1,7 @@
 // Picky: starts the app and shows the right screen. Each screen is a function
 // that draws itself and may return a function that cleans up.
 import { $, app } from './ui/dom.js';
+import { where, go, onMove } from './nav.js';
 import { sheet } from './ui/components.js';
 import { loadSongs, findSong } from './songs.js';
 import { songsScreen } from './screens/songs.js';
@@ -25,16 +26,17 @@ function route() {
   leave = null;
   sheet.close();
   // A shared song: the packed song is never split on '/'.
-  if (location.hash.startsWith('#get/')) { app.className = 'on-get'; leave = getScreen(location.hash.slice(5)) ?? null; return; }
-  const [name, id] = location.hash.slice(1).split('/');
-  if (id !== undefined && !findSong(id)) { location.replace('#songs'); return; }
+  const hash = where();
+  if (hash.startsWith('#get/')) { app.className = 'on-get'; leave = getScreen(hash.slice(5)) ?? null; return; }
+  const [name, id] = hash.slice(1).split('/');
+  if (id !== undefined && !findSong(id)) { go('#songs', { replace: true }); return; }
   const screen = name in SCREENS ? name : 'songs';
-  if (screen === 'song' && id === undefined) { location.replace('#songs'); return; }
+  if (screen === 'song' && id === undefined) { go('#songs', { replace: true }); return; }
   app.className = `on-${screen}`;
   leave = SCREENS[screen](id) ?? null;
 }
 
 await loadSongs();
 route();
-addEventListener('hashchange', () => { route(); $('h1', app)?.focus({ preventScroll: true }); });
+onMove(() => { route(); $('h1', app)?.focus({ preventScroll: true }); });
 if ('serviceWorker' in navigator && !location.search.includes('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});

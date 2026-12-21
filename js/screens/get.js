@@ -1,5 +1,6 @@
 // A song a friend shared as a link: a preview, then one button that saves it
 // under its own id, so it lands on the song this phone already has.
+import { go } from '../nav.js';
 import { $, app, esc, onTap } from '../ui/dom.js';
 import { store, save, prefs } from '../store.js';
 import { isShipped, view, olderCopies } from '../songs.js';
@@ -67,14 +68,14 @@ export function getScreen(data) {
 
     onTap(main, {
       '#older': (b) => setTicked(b, b.getAttribute('aria-pressed') !== 'true'),
-      '#leave': () => location.replace('#songs'),
-      '#keep': () => location.replace(`#song/${id}`),
+      '#leave': () => go('#songs', { replace: true }),
+      '#keep': () => go(`#song/${id}`, { replace: true }),
       '#copy': async () => {
         try { await navigator.clipboard.writeText(location.href); $('#copied').textContent = 'Copied. Now open Picky from your home screen.'; } catch { $('#copied').textContent = 'Press and hold the link in your message to copy it.'; }
       },
       '#take': () => {
         const drop = $('#older')?.getAttribute('aria-pressed') === 'true' ? new Set(older.map((s) => s.id)) : new Set();
-        if (kind === 'same' && !drop.size) { location.replace(`#song/${id}`); return; }
+        if (kind === 'same' && !drop.size) { go(`#song/${id}`, { replace: true }); return; }
         const before = store.mine;
         const wasFav = [...drop].some((x) => store.prefs[x]?.fav);
         store.mine = [...store.mine.filter((s) => s.id !== id && !drop.has(s.id)), kind === 'same' ? mine : { id, source }];
@@ -83,7 +84,7 @@ export function getScreen(data) {
         if (!save()) { store.mine = before; $('#err').textContent = 'Phone full. Song not saved.'; return; }
         navigator.storage?.persist?.().catch(() => {});
         if (kind === 'differs') noteFor(id, 'replaced', mine.source);
-        location.replace(`#song/${id}`);
+        go(`#song/${id}`, { replace: true });
       },
     });
   }

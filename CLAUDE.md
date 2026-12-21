@@ -69,6 +69,7 @@ No build step and no framework. Every piece of interface has one home, and scree
 | Album covers (iTunes search on the phone, never in the repo) | `js/covers.js` |
 | Song files and pasted sheets | `js/chordpro.js` |
 | Saved data, song collection | `js/store.js`, `js/songs.js` |
+| Moving between screens (never set `location.hash` directly) | `js/nav.js` `go()` |
 
 - Use an existing component before writing HTML in a screen. If two screens need it, it belongs in `components.js`.
 - No colours outside `tokens.css` and `chords.css`, apart from fixed ink on fixed light or yellow.

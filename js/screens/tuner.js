@@ -218,5 +218,7 @@ export function tunerScreen() {
   document.addEventListener('visibilitychange', hide);
   setStrings();
   stop();
+  // You always need the microphone here: start listening as the tuner opens.
+  start();
   return () => { left = true; sized?.disconnect(); document.removeEventListener('visibilitychange', hide); stop(); app.replaceChildren(); };
 }

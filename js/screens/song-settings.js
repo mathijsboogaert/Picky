@@ -1,4 +1,5 @@
 // The settings panel of one song.
+import { go } from '../nav.js';
 import { $, onTap } from '../ui/dom.js';
 import { store, save, prefs, deleteSong } from '../store.js';
 import { isShipped, soundsLike, findSong } from '../songs.js';
@@ -119,7 +120,7 @@ export function songSettings({ id, view, pattern, picking, shown, views, redraw 
         if (!b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Delete it?'; return; }
         if (!deleteSong(id)) { b.textContent = 'Phone full. Not deleted.'; return; }
         forgetCover(id);
-        location.hash = '#songs';
+        go('#songs');
       },
     });
     $('#cover-file')?.addEventListener('change', async (e) => {

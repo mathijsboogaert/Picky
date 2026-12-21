@@ -1,4 +1,5 @@
 // Add a song by pasting a chord sheet, or edit one.
+import { go } from '../nav.js';
 import { $, $$, app, esc, onTap, clamp } from '../ui/dom.js';
 import { store, save, backup, restore, setInstrument } from '../store.js';
 import { findSong, load, matchShipped } from '../songs.js';
@@ -50,7 +51,7 @@ export function addScreen(id) {
     const link = findLink(text.value);
     if (link) {
       $('#found').textContent = 'A shared song. Opening it.';
-      location.hash = `#get/${link}`;
+      go(`#get/${link}`);
       return { meta: {}, body: '', names: [], link: true };
     }
     if (isShared(text.value)) text.value = unwrap(text.value);
@@ -139,6 +140,6 @@ export function addScreen(id) {
     if (!saved) { fail('Phone full. Song not saved.'); return; }
     navigator.storage?.persist?.().catch(() => {});
     if (old) noteFor(saved, 'saved');
-    location.replace(`#song/${saved}`);
+    go(`#song/${saved}`, { replace: true });
   });
 }
