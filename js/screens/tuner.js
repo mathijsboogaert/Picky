@@ -1,8 +1,10 @@
-// The tuner, for the instrument chosen in the app. Every string is always
-// there with its name; the one he plays bends out of line until it is in tune.
+// The tuner. One strum of all strings tells guitar or ukulele, then one string at a
+// time. Every string is always there with its name; the one he plays bends out of
+// line until it is in tune. Tapping Guitar or Ukulele skips the strum.
 import { $, $$, app, onTap, stayAwake } from '../ui/dom.js';
 import { store, save, setInstrument as chooseInstrument } from '../store.js';
 import { Mic, rms, detectPitch } from '../audio.js';
+import { InstrumentEar } from '../instrument-ear.js';
 import { button, segmented, pressOne, topBar, micHelp, tabBar, instrumentSwitch, tunerField, tunerStrings, tunerPeg } from '../ui/components.js';
 
 // MIDI note, name and drawn thickness, in the order you tune them.
@@ -17,13 +19,15 @@ const HOLD = 1; // seconds in tune before a string is done
 const FAR = 170; // cents: probably the wrong string
 const QUIET = 2.5; // seconds before the last reading disappears
 const FRAME = 66; // ms between two listens
-const IDLE = ['Tune up', 'Take the capo off, then play one string at a time.'];
+const IDLE = ['One strum and I know', 'Guitar or ukulele? Take the capo off and start.'];
+const STRUM = ['Strum all strings once', 'Leave them open, no fingers on the neck. Or tap Guitar or Ukulele.'];
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 
 export function tunerScreen() {
   const T = store.tuner;
   const mic = new Mic();
-  let phase = 'idle'; // idle or string
+  let phase = 'idle'; // idle, strum or string
+  let ear = null;
   let timer = 0;
   let left = false; // the screen is gone
   let strings = [];
@@ -109,7 +113,17 @@ export function tunerScreen() {
     $('#low').hidden = inst !== 'ukulele';
     pressOne($(`[data-low="${T.low ? 'yes' : 'no'}"]`), $$('[data-low]'));
     choose(0);
+    if (phase === 'strum') phase = 'string';
     draw(phase === 'idle' ? IDLE : askString());
+  }
+
+  // Strummed open: which instrument, and a ukulele's low G.
+  function listenForStrum(buf, dt) {
+    const answer = ear.push(buf, mic.sampleRate, dt);
+    if (!answer) return;
+    if (answer.single) { draw(['That was one string', 'Strum all of them once.']); return; }
+    setInstrument(answer.instrument, answer.lowG);
+    draw([answer.instrument === 'guitar' ? 'That is a guitar' : `That is a ukulele${answer.lowG ? ', low G' : ''}`, askString()[0]]);
   }
 
   // ---------- One string ----------
@@ -155,6 +169,7 @@ export function tunerScreen() {
     stayAwake(false);
     if (left) return;
     phase = 'idle';
+    pressOne($(`[data-inst="${store.inst}"]`), $$('.pick-strings [data-inst]'));
     choose(locked ?? 0);
     $('#listen').textContent = problem ? 'Try again' : 'Start tuner';
     draw(problem ? micHelp(problem) : IDLE);
@@ -173,14 +188,17 @@ export function tunerScreen() {
     mic.onended = () => stop();
     stayAwake(true);
     b.textContent = 'Stop tuner';
-    phase = 'string';
+    phase = 'strum';
+    ear = new InstrumentEar();
+    // Not decided yet: neither instrument pressed until the strum answers.
+    $$('.pick-strings [data-inst]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
     choose(locked ?? 0);
-    draw(askString());
+    draw(STRUM);
     let last = performance.now();
     timer = setInterval(() => {
       const t = performance.now();
       const buf = mic.read(8192);
-      listenToString(buf, (t - last) / 1000);
+      (phase === 'strum' ? listenForStrum : listenToString)(buf, (t - last) / 1000);
       last = t;
     }, FRAME);
   }

@@ -339,3 +339,6 @@
 
 .stage .note-short { display: none; }
 @media (max-width: 359px) { .stage .note-long { display: none; } .stage .note-short { display: inline; } }
+
+/* Strum step: the strings wait in the background until the strum says which instrument. */
+.tuner[data-phase=strum] .string-lines, .tuner[data-phase=strum] #pegs { opacity: .3; transition: opacity .2s; }
